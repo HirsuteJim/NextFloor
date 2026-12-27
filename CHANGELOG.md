@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Your own light presets**: choose the buttons below a light in the room panel yourself (Settings, *Favourites*, *Light presets*): colours, colour temperatures in kelvin and effects. A light only shows the ones it can do. Without a list of your own, the six built-in colours stay.
+
 ### Fixed
 
 - **Temporary ruler** (#368): the snap indicator appears when hovering near a wall or corner before placing the first point.
