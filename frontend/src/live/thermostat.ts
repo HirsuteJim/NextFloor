@@ -1,6 +1,6 @@
 // What a wall thermostat in the plan shows on its display: read from its climate entity, for live-thermostats.ts to draw.
 
-import { hasMesh, packItem } from "../packs.ts";
+import { packItem } from "../packs.ts";
 import type { Building } from "../model.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
 
@@ -61,7 +61,8 @@ export function thermostatsInPlan(hass: HomeAssistant, building: Building, links
       const entity = links?.get(f.id)?.entity;
       if (!entity?.startsWith("climate.")) return [];
       const item = packItem(f.type);
-      if (!hasMesh(f.type, f.mesh) && !(item?.climate && item.parts.some((p) => p.screen))) return [];
+      // a model that is still loading counts too: the viewer finds its display once it is there
+      if (!f.mesh && !item?.mesh && !(item?.climate && item.parts.some((p) => p.screen))) return [];
       return [{ furnitureId: f.id, floorId: floor.id, face: thermostatFace(hass.states[entity]) }];
     }),
   );
