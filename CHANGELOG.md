@@ -24,12 +24,19 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
-- **Wall thermostat near a TV or speaker:** its display no longer shows the film or song playing beside it.
-- **Temporary ruler** (#368): the snap indicator appears when hovering near a wall or corner before placing the first point.
-- **Wall editing** (#347): the dashed wall guide and end grips clear when the mouse leaves after a drag. Switching to another drawing or measuring tool clears the wall guide. Click or tap a wall to keep its grips accessible. Newly drawn walls can still be edited from the Wall tool.
-- **Room lighting** (#392): wall lighting begins at the room's floor level, clearing the lit strip below the wall of a raised room.
+- **Hanging wall lighting** (#455): light follows the lower edge of a hanging free wall, including a sloped edge above a staircase.
+- **Sensor display precision** (#405): sensor values in markers keep trailing zeros when Home Assistant specifies an exact number of decimal places.
 - **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey.
 - **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving the finger no longer dims the light or turns the view.
+- **Wall thermostat near a TV or speaker:** its display no longer shows the film or song playing beside it.
+
+## [0.39.12] - 2026-12-30
+
+### Fixed
+
+- **Temporary ruler** (#368): the snap indicator appears when hovering near a wall or corner before placing the first point.
+- **Wall editing** (#347): the dashed wall guide and end grips clear when the mouse leaves after a drag. Switching to another drawing or measuring tool clears the wall guide. Click or tap a wall to keep its guide and grips visible while editing its properties. Newly drawn walls can still be edited from the Wall tool.
+- **Room lighting** (#392): wall lighting begins at the room's floor level, clearing the lit strip below the wall of a raised room.
 
 ## [0.39.11] - 2026-12-29
 
@@ -1342,7 +1349,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.11...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.12...main
+[0.39.12]: https://github.com/therealMRBK/NextFloor/compare/v0.39.11...v0.39.12
 [0.39.11]: https://github.com/therealMRBK/NextFloor/compare/v0.39.10...v0.39.11
 [0.39.10]: https://github.com/therealMRBK/NextFloor/compare/v0.39.9...v0.39.10
 [0.39.9]: https://github.com/therealMRBK/NextFloor/compare/v0.39.8...v0.39.9
