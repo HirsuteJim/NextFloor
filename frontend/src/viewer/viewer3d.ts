@@ -108,8 +108,9 @@ import { LaundryLayer, type LaundryInput, type LaundryMachine } from "./live-lau
 import { CARD, ClimateLayer, type CardFloor, type RoomClimate } from "./live-climate.ts";
 import { obstaclesOf, wallSpots, type Obstacles } from "./wall-spots.ts";
 import { CAMERA_SIZE, FINGER, markerScale, PERSON_SIZE, personSpot } from "./scene/room-markers.ts";
+import { ThermostatLayer, type LiveThermostat, type ThermostatText } from "./live-thermostats.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
-import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh } from "./meshes.ts";
+import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh, modelScreen } from "./meshes.ts";
 import { circlePath, cleaningPath, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
 import { TRAIL_HOLD_MS, trailGeometry, trailOpacity } from "./robot-trail.ts";
 import { inReach } from "./tap-reach.ts";
@@ -476,6 +477,8 @@ export class NextFloorViewer {
   private obstacles = new Map<string, Obstacles>();
   private personAt = new Map<string, { key: string; at: [number, number, number] }>();
   private climateSpots = new Map<string, Pick<CardFloor, "spots" | "things">>();
+  private readonly thermostatLayer: ThermostatLayer;
+  private thermostats: { furnitureId: string; floorId: string; text: ThermostatText }[] = [];
   /** NextFloor's floating cards: their points in the plan and who is told where they are on screen. */
   private liveAnchors: PlanPoint[] = [];
   private liveAnchorCb: LiveAnchorCallback | null = null;
@@ -519,6 +522,7 @@ export class NextFloorViewer {
     this.pictureLayer.onChange = () => this.invalidate();
     this.laundryLayer = new LaundryLayer(this.scene, this.liftOf);
     this.climateLayer = new ClimateLayer(this.scene, this.liftOf);
+    this.thermostatLayer = new ThermostatLayer(this.scene, this.liftOf);
     this.weatherLayer.onFlash = (on) => this.host.classList.toggle("live-flash", on);
     this.controls = this.makeControls();
     this.resizeObserver = new ResizeObserver(() => this.resize());
@@ -1412,6 +1416,21 @@ export class NextFloorViewer {
     return this.climateLayer.step(now, this.camera.position, floors, this.controls.walk ? null : this.roomId);
   }
 
+  /** The displays of thermostats: on the screen part of a pack item, or on the part of an own 3D model called "Screen". */
+  setThermostats(list: { furnitureId: string; floorId: string; text: ThermostatText }[]): void {
+    this.thermostats = list;
+    const out: LiveThermostat[] = [];
+    for (const t of list) {
+      const floor = this.building?.floors.find((f) => f.id === t.floorId);
+      const f = floor?.furniture.find((m) => m.id === t.furnitureId);
+      const model = this.meshes?.find((m) => m.furnitureId === t.furnitureId);
+      const rect = f && floor ? (model ? modelScreen(model.group) : f.mesh ? null : screenRect(f, floor)) : null;
+      if (f && rect) out.push({ id: f.id, floorId: t.floorId, x: f.x, z: f.z, rotation: f.rotation, rect, text: t.text });
+    }
+    this.thermostatLayer.set(out);
+    this.invalidate();
+  }
+
   /** Own photos in picture frames: the viewer finds the frame's picture part itself. */
   setPictures(list: LivePictureInput[]): void {
     const out: LivePicture[] = [];
@@ -1721,6 +1740,7 @@ export class NextFloorViewer {
     this.pictureLayer.dispose();
     this.laundryLayer.dispose();
     this.climateLayer.dispose();
+    this.thermostatLayer.dispose();
     this.resizeObserver.disconnect();
     this.intersection?.disconnect();
     document.removeEventListener("visibilitychange", this.onVisibility);
@@ -2306,6 +2326,8 @@ export class NextFloorViewer {
       }
     }
     this.tintMeshes();
+    // a thermostat's display sits on its model, which may have loaded only now
+    if (this.thermostats?.length) this.setThermostats(this.thermostats);
     this.invalidate();
   }
 
@@ -3729,6 +3751,7 @@ export class NextFloorViewer {
     this.pictureLayer.step();
     this.laundryLayer.step();
     const cardsMoving = this.stepClimate(now);
+    this.thermostatLayer.step();
     const liveMoving = [this.weatherLayer, this.energyLayer, this.soundLayer, this.airLayer, this.screenLayer, this.waterLayer].map((l) => l.step(now));
     const weatherMoving = liveMoving.some(Boolean) || cardsMoving;
     const moving = cameraMoving || floorsMoving || openingsMoving || flashing || roofMoving;

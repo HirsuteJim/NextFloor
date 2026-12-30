@@ -30,9 +30,13 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Own 3D models with lamps** show the true colour and brightness of their bulbs: a glass or shade whose material name starts with `Lamp` shines like the lamp you placed in it, or like the light the model is linked to. One glass with two lamps shows both colours, and a tap on it switches the nearer one.
 - **Lamps as bright as their bulbs** (*Settings*, off by default): lamp shades show the whole range of brightness instead of only its upper half.
+### Added
+
+- **Readings on the display of a wall thermostat** (*Settings*, off by default): the temperature, the humidity, the target and what it does right now, with an orange ring while it heats and a blue one while it cools. Works on the wall thermostat of the smart home pack, and on an own 3D model with a part called `Screen`.
 
 ### Fixed
 
+- **Wall thermostat near a TV or speaker:** its display no longer shows the film or song playing beside it.
 - **Temporary ruler** (#368): the snap indicator appears when hovering near a wall or corner before placing the first point.
 - **Wall editing** (#347): the dashed wall guide and end grips clear when the mouse leaves after a drag. Switching to another drawing or measuring tool clears the wall guide. Click or tap a wall to keep its grips accessible. Newly drawn walls can still be edited from the Wall tool.
 - **Room lighting** (#392): wall lighting begins at the room's floor level, clearing the lit strip below the wall of a raised room.

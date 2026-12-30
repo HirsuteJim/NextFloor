@@ -152,6 +152,7 @@ export function renderSettings(host: EditorHost, actions: SettingsActions): Temp
       ${checkField(host, t("wall_climate"), s.wall_climate === true, (on) => set({ wall_climate: on || undefined }), { title: t("wall_climate_hint") })}
       ${checkField(host, t("room_markers"), s.room_markers === true, (on) => set({ room_markers: on || undefined }), { title: t("room_markers_hint") })}
       ${checkField(host, t("true_lamps"), s.true_lamps === true, (on) => set({ true_lamps: on || undefined }), { title: t("true_lamps_hint") })}
+      ${checkField(host, t("thermostat_display"), s.thermostat_display === true, (on) => set({ thermostat_display: on || undefined }), { title: t("thermostat_display_hint") })}
       ${checkField(host, t("sun_arc"), s.sun_arc === true, (on) => set({ sun_arc: on }), { title: t("sun_arc_hint") })}
       ${backdropFields(host, s.backdrop ?? null, (backdrop) => set({ backdrop }))}
     </div>

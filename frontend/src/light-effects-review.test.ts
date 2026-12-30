@@ -166,6 +166,7 @@ test("one shared effect timer stops for no participants, hidden views/document, 
     const noop = { dispose() {}, disconnect() {}, remove() {} };
     for (const key of ["weatherLayer", "mapLayer", "energyLayer", "soundLayer", "airLayer", "screenLayer", "pictureLayer", "laundryLayer", "waterLayer", "resizeObserver", "controls", "patternTexture", "blindTexture", "haloTexture", "labels"]) viewer[key] = noop;
     for (const key of ["weatherLayer", "mapLayer", "energyLayer", "soundLayer", "airLayer", "screenLayer", "pictureLayer", "climateLayer", "waterLayer", "resizeObserver", "controls", "patternTexture", "blindTexture", "haloTexture", "labels"]) viewer[key] = noop;
+    for (const key of ["weatherLayer", "mapLayer", "energyLayer", "soundLayer", "airLayer", "screenLayer", "pictureLayer", "thermostatLayer", "waterLayer", "resizeObserver", "controls", "patternTexture", "blindTexture", "haloTexture", "labels"]) viewer[key] = noop;
     viewer.ground = { geometry: noop, material: noop }; viewer.robots = new Map(); viewer.robotTrails = new Map(); viewer.trailTimers = new Map(); viewer.clear = () => {}; viewer.buildRoofMesh = () => {};
     viewer.renderer = { dispose() {}, forceContextLoss() {}, domElement: noop };
     const previousCancel = globalThis.cancelAnimationFrame;

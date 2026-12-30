@@ -25,6 +25,9 @@ The temperature scale is a summer scale from May to September and a winter scale
 ## On the walls
 
 Switch on *Temperature and humidity on the walls* in the [settings](outside.md) and every room with a sensor shows its values on a card at one of its walls. The card looks for a free place beside doors, windows and cabinets, and moves to another wall when you turn the view. With a room open, only that room shows its card. A room can leave its card out in its own form.
+## On the display of a thermostat
+
+Switch on *Readings on the display of thermostats* in the [settings](outside.md) and a wall thermostat linked to its climate entity shows the temperature, the humidity, the target and what it does right now. The ring is orange while it heats and blue while it cools. An [own 3D model](models.md) can do this too: call the part of its display (or the part's material) `Screen`. Make the piece larger than it is in reality to read it from afar.
 
 ## In the room panel
 
