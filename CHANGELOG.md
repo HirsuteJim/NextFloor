@@ -28,7 +28,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 - **Temporary ruler** (#368): the snap indicator appears when hovering near a wall or corner before placing the first point.
 - **Wall editing** (#347): the dashed wall guide and end grips clear when the mouse leaves after a drag. Switching to another drawing or measuring tool clears the wall guide. Click or tap a wall to keep its grips accessible. Newly drawn walls can still be edited from the Wall tool.
 - **Room lighting** (#392): wall lighting begins at the room's floor level, clearing the lit strip below the wall of a raised room.
-- **Blue and purple lamps in the realistic look**: a lamp that shines blue or purple now glows in that colour in the realistic, nordic, warm evening and minimal looks, instead of off-white or grey.
+- **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey.
 - **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving the finger no longer dims the light or turns the view.
 
 ## [0.39.11] - 2026-12-29
