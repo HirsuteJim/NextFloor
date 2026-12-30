@@ -19,6 +19,9 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Lights in the room panel**: the arrow beside a light folds its sliders and colours away, and the grip in front of it moves it up or down the list. Folding is kept per browser, the order per Home Assistant user.
+### Added
+
+- **Washing machine and dryer in 3D**: on request the door shows the stage as a symbol, the time left and a ring that fills. A sign can float above the machine with the same; machines that stand together share it. An own model can hold both machines of a tower.
 
 ### Fixed
 
