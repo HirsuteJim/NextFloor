@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Lights in the room panel**: the arrow beside a light folds its sliders and colours away, and the grip in front of it moves it up or down the list. Folding is kept per browser, the order per Home Assistant user.
+
 ### Fixed
 
 - **Temporary ruler** (#368): the snap indicator appears when hovering near a wall or corner before placing the first point.
