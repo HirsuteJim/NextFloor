@@ -33,6 +33,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Readings on the display of a wall thermostat** (*Settings*, off by default): the temperature, the humidity, the target and what it does right now, with an orange ring while it heats and a blue one while it cools. Works on the wall thermostat of the smart home pack, and on an own 3D model with a part called `Screen`.
+- **White tones in the quick menu of a colour light:** its ring now starts with 2700 K and 3000 K, so everyday warm white is one tap away instead of a mixed orange. White dots show their Kelvin number, the one in use is marked, and a light is only offered tones it can reach.
 
 ### Fixed
 
