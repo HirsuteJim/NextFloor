@@ -81,9 +81,9 @@ ROOM_SCHEMA = vol.Schema(
         vol.Required("floor_material"): vol.All(str, vol.Length(max=32)),
         # tone of the floor material in the realistic look (None = the material's own, #263)
         vol.Optional("floor_color"): vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$")),
-        # gloss of the floor in the realistic look (None = the material's own, #298)
         # false: no card with temperature and humidity on this room's walls
         vol.Optional("climate_card"): bool,
+        # gloss of the floor in the realistic look (None = the material's own, #298)
         vol.Optional("floor_gloss"): vol.Any(None, "matte", "glossy"),
         vol.Optional("floor_direction"): vol.Any(None, vol.All(vol.Coerce(float), vol.Range(min=0, max=360))),
         vol.Optional("wall_material", default=None): vol.Any(None, vol.All(str, vol.Length(max=32))),

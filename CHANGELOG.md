@@ -4,36 +4,23 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
-### Changed
-
-- **Light icons in the room panel show the light's colour**: the icon of a light that is on takes the colour or white tone the light reports, instead of always the same orange. A light that reports no colour looks as before.
 ### Added
 
 - **Kelvin beside the colour temperature slider**: the room panel and the quick menu of a light show the colour temperature as a number, and it follows the slider while you move it. The light still changes when you let go.
-### Added
-
 - **Your own light presets**: choose the buttons below a light in the room panel yourself (Settings, *Favourites*, *Light presets*): colours, colour temperatures in kelvin and effects. A light only shows the ones it can do. Without a list of your own, the six built-in colours stay.
-### Added
-
 - **Plain wall colours** (Settings): painted walls show exactly their colour, without the plaster texture of the realistic look, without lamp light on the walls inside and without the dark strip along the floor. Off by default.
-### Added
-
 - **Lights in the room panel**: the arrow beside a light folds its sliders and colours away, and the grip in front of it moves it up or down the list. Folding is kept per browser, the order per Home Assistant user.
-### Added
-
 - **Washing machine and dryer in 3D**: on request the door shows the stage as a symbol, the time left and a ring that fills. A sign can float above the machine with the same; machines that stand together share it. An own model can hold both machines of a tower.
-### Added
-
 - **Temperature and humidity on the walls** (*Settings*, off by default): every room shows its values on a card at a free wall, beside doors, windows and cabinets. When the view turns, the card moves to a wall you can see. A room can leave its card out.
 - **People and cameras as part of the room** (*Settings*, off by default): their markers shrink with the room when you zoom out, a person stands beside or above the furniture instead of in it, and walls hide what is behind them. A small marker keeps a finger-sized place to tap.
-### Added
-
 - **Own 3D models with lamps** show the true colour and brightness of their bulbs: a glass or shade whose material name starts with `Lamp` shines like the lamp you placed in it, or like the light the model is linked to. One glass with two lamps shows both colours, and a tap on it switches the nearer one.
 - **Lamps as bright as their bulbs** (*Settings*, off by default): lamp shades show the whole range of brightness instead of only its upper half.
-### Added
-
 - **Readings on the display of a wall thermostat** (*Settings*, off by default): the temperature, the humidity, the target and what it does right now, with an orange ring while it heats and a blue one while it cools. Works on the wall thermostat of the smart home pack, and on an own 3D model with a part called `Screen`.
 - **White tones in the quick menu of a colour light:** its ring now starts with 2700 K and 3000 K, so everyday warm white is one tap away instead of a mixed orange. White dots show their Kelvin number, the one in use is marked, and a light is only offered tones it can reach.
+
+### Changed
+
+- **Light icons in the room panel show the light's colour**: the icon of a light that is on takes the colour or white tone the light reports, instead of always the same orange. A light that reports no colour looks as before.
 
 ### Fixed
 

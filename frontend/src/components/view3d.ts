@@ -1410,6 +1410,8 @@ export class NfView3d extends LitElement {
         cards.set(room.id, { temperature: t !== null ? `${formatNumber(hass, fromCelsius(hass, t), 1)} ${tempUnit(hass)}` : "", humidity: h !== null ? `${formatNumber(hass, h, 0)} %` : "" });
       }
     return cards;
+  }
+
   /** Own 3D models linked to a light: the glass and shades in them shine like it. */
   private modelLights(hass: HomeAssistant, b: Building): Map<string, { entity: string; shine: ReturnType<typeof lightGlow> }> {
     const lights = new Map<string, { entity: string; shine: ReturnType<typeof lightGlow> }>();
@@ -1420,6 +1422,8 @@ export class NfView3d extends LitElement {
         if (entity && st && shinesAsLamp(st)) lights.set(f.id, { entity, shine: lightGlow(st) });
       }
     return lights;
+  }
+
   /** A thermostat's readings as they are written on its display, in Home Assistant's own unit. */
   private thermostatText(hass: HomeAssistant, face: ThermostatFace): ThermostatText {
     const deg = (v: number) => `${formatNumber(hass, v, 1)}°`;

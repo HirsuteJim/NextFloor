@@ -154,6 +154,8 @@ test("the shades of lit lamps are kept out of the neutral tone for stock neon bl
   assert.ok(compile(lamp).vertexShader.includes("vNfLit = lit;"));
   assert.ok(!compile(plain).fragmentShader.includes("#define NF_LIT"));
   assert.ok(!compile(plain).vertexShader.includes("vNfLit"));
+});
+
 test("plain wall colours: painted plaster returns its bare paint before texture and light, other wall materials do not", () => {
   const shader = { uniforms: {} as Record<string, unknown>, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\nvoid main() {\n#include <color_fragment>\n}" };
   themed(new MeshBasicMaterial(), { value: 4 }, false, false, "wall").onBeforeCompile(shader as never, undefined as never);

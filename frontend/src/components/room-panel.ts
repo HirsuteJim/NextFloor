@@ -787,14 +787,11 @@ export class NfRoomPanel extends LitElement {
     const kMin = (a.min_color_temp_kelvin as number | undefined) ?? 2200;
     const kMax = (a.max_color_temp_kelvin as number | undefined) ?? 6500;
     const id = st.entity_id;
-    const simple = !!this.placedAs(id)?.simple;
-    return html`<div class="nf-rp-row">
-      <span class="nf-rp-icon ${on ? "nf-rp-on" : ""}" style=${on ? lightIconStyle(a.rgb_color) : ""}>${icon("light")}</span>
-    const more = on && (dimmable || temp || color) && !this.placedAs(id)?.simple;
+    const more = on && (dimmable || temp || presets.length > 0) && !this.placedAs(id)?.simple;
     const open = more && !this._lightFolds.has(id);
     const at = lights.indexOf(st);
     return html`<div class="nf-rp-row nf-rp-light">
-      <span class="nf-rp-icon ${on ? "nf-rp-on" : ""}">${icon("light")}</span>
+      <span class="nf-rp-icon ${on ? "nf-rp-on" : ""}" style=${on ? lightIconStyle(a.rgb_color) : ""}>${icon("light")}</span>
       ${this.nameButton(id)}
       <span class="nf-rp-state">${this.stateOf(st)}</span>
       ${this.toggle(st, on, () => this.call("light", "toggle", { entity_id: id }))}
@@ -824,7 +821,7 @@ export class NfRoomPanel extends LitElement {
             <output .value=${kelvinText(a.color_temp_kelvin)}></output
           ></label>`
         : nothing}
-      ${on && presets.length && !simple
+      ${open && presets.length
         ? html`<div class="nf-rp-swatches" role="group" aria-label=${this.t("light_presets")}>
             ${presets.map(
               (p) => html`<button
@@ -834,15 +831,6 @@ export class NfRoomPanel extends LitElement {
                 aria-label=${p.label}
                 @click=${() => this.call("light", "turn_on", { entity_id: id, ...p.data })}
               >${p.text}</button>`,
-      ${open && color
-        ? html`<div class="nf-rp-swatches" role="group" aria-label=${this.t("color")}>
-            ${SWATCHES.map(
-              (c) => html`<button
-                class="nf-rp-swatch"
-                style="--c: rgb(${c.join(",")})"
-                aria-label="rgb(${c.join(", ")})"
-                @click=${() => this.call("light", "turn_on", { entity_id: id, rgb_color: c })}
-              ></button>`,
             )}
           </div>`
         : nothing}
