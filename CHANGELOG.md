@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Temperature and humidity on the walls** (*Settings*, off by default): every room shows its values on a card at a free wall, beside doors, windows and cabinets. When the view turns, the card moves to a wall you can see. A room can leave its card out.
+
 ### Fixed
 
 - **Temporary ruler** (#368): the snap indicator appears when hovering near a wall or corner before placing the first point.
