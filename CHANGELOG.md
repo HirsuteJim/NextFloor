@@ -4,6 +4,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ## [Unreleased]
 
+### Added
+
+- **Plain wall colours** (Settings): painted walls show exactly their colour, without the plaster texture of the realistic look, without lamp light on the walls inside and without the dark strip along the floor. Off by default.
+
 ### Fixed
 
 - **Temporary ruler** (#368): the snap indicator appears when hovering near a wall or corner before placing the first point.
