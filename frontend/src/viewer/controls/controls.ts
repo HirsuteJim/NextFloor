@@ -44,6 +44,8 @@ const HOLD_MS = 500;
 const TAP_MAX_MS = 400;
 
 const DRAG_THRESHOLD = 6;
+/** How long after a drag with two fingers a step through the browser's history still counts as part of it. */
+const SWIPE_BACK_MS = 1200;
 
 interface PointerInfo {
   x: number;
@@ -113,6 +115,9 @@ export class OrbitControls {
   /** A swipe on an object is going on: vertical moves go to events.swipeMove. */
   private swiping: { startY: number } | null = null;
   private pinch: { dist: number; mid: [number, number] } | null = null;
+  /** When two fingers were last on the view, and the page they were on. */
+  private twoFingers = 0;
+  private page: { url: string; state: unknown } | null = null;
   private readonly listeners: [string, EventListener][] = [];
   private readonly el: HTMLElement;
   private readonly camera: PerspectiveCamera;
@@ -146,13 +151,33 @@ export class OrbitControls {
     const keyup = key(false);
     window.addEventListener("keydown", keydown);
     window.addEventListener("keyup", keyup);
+    // apps read a swipe with two fingers as "page back" or "forward" (Home Assistant's own does by default): not on the view, where it pans
+    const keepPage = (e: Event): void => {
+      if (!this.page || performance.now() - this.twoFingers > SWIPE_BACK_MS) return;
+      e.stopImmediatePropagation();
+      history.pushState(this.page.state, "", this.page.url);
+    };
+    // a finger may rest on a marker above the canvas; both count as long as they are on the view
+    const fingers = (e: Event): void => {
+      const count = (e as TouchEvent).touches.length + (e.type === "touchstart" || e.type === "touchmove" ? 0 : (e as TouchEvent).changedTouches.length);
+      if (count < 2 || !e.composedPath().includes(this.el.parentNode ?? this.el)) return;
+      if (e.type === "touchstart") this.page = { url: location.href, state: history.state };
+      this.twoFingers = performance.now();
+    };
+    for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
+      window.addEventListener(type, fingers, { capture: true, passive: true });
+      this.listeners.push([`__capture_${type}`, fingers]);
+    }
+    window.addEventListener("popstate", keepPage, { capture: true });
+    this.listeners.push(["__capture_popstate", keepPage]);
     this.listeners.push(["__window_keydown", keydown as EventListener], ["__window_keyup", keyup as EventListener]);
   }
 
   dispose(): void {
     clearTimeout(this.holdTimer);
     for (const [type, handler] of this.listeners) {
-      if (type.startsWith("__window_")) window.removeEventListener(type.slice("__window_".length), handler);
+      if (type.startsWith("__capture_")) window.removeEventListener(type.slice("__capture_".length), handler, { capture: true });
+      else if (type.startsWith("__window_")) window.removeEventListener(type.slice("__window_".length), handler);
       else this.el.removeEventListener(type, handler);
     }
   }

@@ -131,3 +131,37 @@ test("a second finger leaves a handled long press alone until the first finger l
     mock.timers.reset();
   }
 });
+
+test("a swipe with two fingers on the view does not leave the page; other ways back do", () => {
+  const g = globalThis as { window?: EventTarget; location?: unknown; history?: unknown };
+  g.window ??= new EventTarget();
+  const kept: unknown[][] = [];
+  g.location = { href: "http://ha/plan/third" };
+  g.history = { state: { root: true }, pushState: (...a: unknown[]) => kept.push(a) };
+  const el = Object.assign(new EventTarget(), { clientHeight: 600, clientWidth: 800, setPointerCapture() {}, getBoundingClientRect: () => ({ left: 0, top: 0 }) });
+  const controls = new OrbitControls(el as unknown as HTMLElement, new PerspectiveCamera(), { change() {}, tap() {}, doubleTap() {}, hold: () => false });
+  let left = 0;
+  const page = () => void left++;
+  g.window.addEventListener("popstate", page);
+  const touch = (type: string, touches: number, path: unknown[]) => g.window!.dispatchEvent(Object.assign(new Event(type), { touches: { length: touches }, changedTouches: { length: 1 }, composedPath: () => path }));
+  mock.timers.enable({ apis: ["Date"] });
+  try {
+    touch("touchstart", 1, [el]);
+    g.window.dispatchEvent(new Event("popstate"));
+    assert.deepEqual([left, kept.length], [1, 0], "one finger: the page goes back");
+    touch("touchstart", 2, [{}]);
+    g.window.dispatchEvent(new Event("popstate"));
+    assert.deepEqual([left, kept.length], [2, 0], "two fingers elsewhere");
+    touch("touchstart", 2, [el]);
+    touch("touchcancel", 1, [el]);
+    g.window.dispatchEvent(new Event("popstate"));
+    assert.deepEqual(kept, [[{ root: true }, "", "http://ha/plan/third"]]);
+    assert.equal(left, 2, "nobody else hears of it");
+    controls.dispose();
+    g.window.dispatchEvent(new Event("popstate"));
+    assert.equal(left, 3);
+  } finally {
+    mock.timers.reset();
+    g.window.removeEventListener("popstate", page);
+  }
+});

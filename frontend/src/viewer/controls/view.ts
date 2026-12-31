@@ -12,7 +12,8 @@ export interface OrbitView {
 }
 
 export const MIN_PHI = 0.12;
-export const MAX_PHI = 1.35;
+/** Down to a view from right below, up into the rooms. */
+export const MAX_PHI = Math.PI - 0.12;
 export const clamp = (v: number, lo: number, hi: number): number => Math.min(hi, Math.max(lo, v));
 
 /** Ease in and out (cubic). */
@@ -49,8 +50,10 @@ export function panView(view: OrbitView, dx: number, dy: number, viewportHeight:
   const perPixel = (2 * view.radius * Math.tan((fovDegrees * Math.PI) / 360)) / (viewportHeight || 1);
   const right = new Vector3(Math.cos(view.theta), 0, -Math.sin(view.theta));
   const forward = new Vector3(-Math.sin(view.theta), 0, -Math.cos(view.theta));
+  // from below, the far end of the floor is at the bottom of the picture
+  const up = Math.cos(view.phi) || 1;
   view.target.addScaledVector(right, -dx * perPixel);
-  view.target.addScaledVector(forward, (dy * perPixel) / Math.max(0.35, Math.cos(view.phi)));
+  view.target.addScaledVector(forward, (dy * perPixel) / (Math.sign(up) * Math.max(0.35, Math.abs(up))));
 }
 
 /** Turns the view by a one-finger drag; returns the turn so it can carry on as inertia. */

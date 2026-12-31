@@ -106,6 +106,7 @@ import { disposeLampParts, lightModel, shadeLevel, tappedLamp, type ModelLamp, t
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { LaundryLayer, type LaundryInput, type LaundryMachine } from "./live-laundry.ts";
 import { CARD, ClimateLayer, type CardFloor, type RoomClimate } from "./live-climate.ts";
+import { applyCut, cutFor, hiddenPart, holdRoom, type Cut, type CutRoom, type Held } from "./cutaway.ts";
 import { covered, obstaclesOf, wallSpots, type Obstacles } from "./wall-spots.ts";
 import { lensPoint, CAMERA_SIZE, FINGER, fullSize, markerScale, NAME_SIZE, nameSpot, PERSON_SIZE, personSpot } from "./scene/room-markers.ts";
 import { ThermostatLayer, type LiveThermostat, type ThermostatText } from "./live-thermostats.ts";
@@ -296,6 +297,9 @@ export class NextFloorViewer {
   private notePhoto: ((photo: string) => string | null) | null = null;
   private floorId: string | null = null;
   private roomId: string | null = null;
+  /** The room the camera was last inside, and the cut that opens it while the camera looks in from outside. */
+  private held: Held | null = null;
+  private cut: Cut | null = null;
   private wallMode: WallMode = "auto";
   /** Solid painted walls: no glass, every wall in its paint (see setPaintedWalls). */
   private painted = false;
@@ -357,7 +361,7 @@ export class NextFloorViewer {
   private robotLast = 0;
   private petLast = 0;
   /** Owned 3D models standing in the floors (see meshes.ts), and the light they need. */
-  private meshes: { group: Group; furnitureId: string }[] = [];
+  private meshes: { group: Group; furnitureId: string; flat?: boolean }[] = [];
   private meshLight: ReturnType<typeof addMeshLighting> | null = null;
   private meshAsked = new Set<string>();
   private meshPending = 0;
@@ -2334,7 +2338,11 @@ export class NextFloorViewer {
         this.aimMeshSun();
         applyEnvironment(group, this.meshLight.env);
         fv.group.add(group);
-        this.meshes.push({ group, furnitureId: f.id });
+        const box = new Box3().setFromObject(group);
+        const size = box.getSize(new Vector3());
+        // a floor or a carpet of its own: it makes way like the floors when the view comes from below
+        const flat = size.y < 0.12 && size.x * size.z > 1 && mountBase(fv.floor, f) < 0.1;
+        this.meshes.push({ group, furnitureId: f.id, flat });
       }
     }
     this.tintMeshes();
@@ -2997,6 +3005,11 @@ export class NextFloorViewer {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ray = new Raycaster();
     ray.setFromCamera(new Vector2((x / rect.width) * 2 - 1, -(y / rect.height) * 2 + 1), this.camera);
+    if (this.cut) {
+      // what the cut leaves out cannot be tapped either
+      const { origin: o, direction: d } = ray.ray;
+      ray.near = 400 * hiddenPart(this.cut, [o.x, o.y, o.z], [o.x + d.x * 400, o.y + d.y * 400, o.z + d.z * 400]);
+    }
     return ray;
   }
 
@@ -3822,7 +3835,10 @@ export class NextFloorViewer {
       }
       if (this.sunShadow.update(this.renderer, this.scene, this.root)) this.shadowAt = now;
     }
+    if (this.cut) applyCut(this.camera, this.cut);
     this.renderer.render(this.scene, this.camera);
+    // labels, taps and everything else go on with the camera's own projection
+    if (this.cut) this.camera.updateProjectionMatrix();
     this.placeLhAnchors();
     // labels are placed only when the view or something on it moved (style writes cost layout)
     if (this.viewChanged() || floorsMoving || this.labelsDirty) {
@@ -3862,6 +3878,7 @@ export class NextFloorViewer {
    * stay visible, garage panels follow their wall); in the cut view every wall is cut at the cut height.
    */
   private updateWalls(): void {
+    this.updateCut();
     if (this.controls.walk) {
       // walking among the walls: they stand whole, none turns to glass or is cut
       for (const fv of this.floors) {
@@ -3893,6 +3910,34 @@ export class NextFloorViewer {
       fv.mask.glass.value = glass;
       this.slopeWalls(fv, -dx / l, -dz / l);
     }
+  }
+
+  /** Backed out of a room and still looking in: the wall in between makes way. From below, the floors do. */
+  private updateCut(): void {
+    this.camera.updateMatrixWorld();
+    const cam = this.camera.position;
+    const m = this.camera.matrixWorld.elements;
+    const look: Vec2 = [-m[8], -m[10]];
+    const fv = this.floorId === null ? undefined : this.floorMap.get(this.floorId);
+    const rooms: CutRoom[] = (fv?.floor.rooms ?? []).filter((r) => r.points.length >= 3).map((r) => {
+      const ground = fv!.floor.elevation + fv!.y + roomOffset(r);
+      return { id: r.id, points: r.points, ground, top: fv!.floor.elevation + fv!.y + fv!.floor.height };
+    });
+    const eye: [number, number, number] = [cam.x, cam.y, cam.z];
+    this.held = holdRoom(this.held, eye, look, rooms);
+    // glass and lowered walls let the view through anyway
+    const whole = this.controls.walk || (this.painted && this.wallMode === "auto");
+    const inset = (this.building?.settings.rooms_as_drawn ? 0 : (this.building?.settings.wall_interior ?? 0) / 2) + 0.12;
+    this.cut = whole ? cutFor(this.held, eye, look, rooms, inset) : null;
+    for (const [id, things] of this.obstacles) things.cut = id === this.floorId ? this.cut : null;
+    for (const f of this.floors) {
+      const below = cam.y < f.floor.elevation + f.y - 0.02;
+      const { floor, pattern, glow, shadow } = f.materials;
+      floor.visible = pattern.visible = glow.visible = !below;
+      if (below) shadow.visible = false;
+      for (const model of this.meshes) if (model.flat && model.group.parent === f.group) model.group.visible = !below;
+    }
+    this.houseShadow.mesh.layers.set(cam.y > this.groundY ? 0 : 1);
   }
 
   /**
@@ -3930,7 +3975,9 @@ export class NextFloorViewer {
 
   /** The screen place of a point of a floor, which moves with the floor while it animates. */
   private screenPoint(point: [number, number, number], margin = 1.05): ScreenPoint {
-    return project(this.camera, point, this.size, margin);
+    const spot = project(this.camera, point, this.size, margin);
+    if (this.cut && hiddenPart(this.cut, [this.camera.position.x, 0, this.camera.position.z], point) === 1) spot.off = true;
+    return spot;
   }
 
   /** Places the floor labels (house view), the room labels, and the pins of devices and persons. */
@@ -4039,7 +4086,7 @@ export class NextFloorViewer {
   private behindWall(fv: FloorView, p: [number, number, number]): boolean {
     const c = this.camera.position;
     const { standing, glass } = fv.mask;
-    return covered([c.x, c.y - fv.floor.elevation - fv.y, c.z], p, { walls: this.obstaclesIn(fv).walls, boxes: [] }, glass.value | (0xffff & ~standing.value));
+    return covered([c.x, c.y - fv.floor.elevation - fv.y, c.z], p, { ...this.obstaclesIn(fv), boxes: [] }, glass.value | (0xffff & ~standing.value));
   }
 
   /** A room's name as part of the room (setting `room_markers`): never wider than the room, and hidden behind walls. */

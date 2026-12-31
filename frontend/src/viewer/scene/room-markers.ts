@@ -30,6 +30,8 @@ export function fullSize(pin: Pick<HTMLElement, "classList" | "style">): "" {
 /** Whether what lies behind p, seen from the camera, is another room: the line of sight leaves the room over its walls. */
 export function overOtherRoom(eye: Point, p: Point, room: readonly Vec2[], top: number): boolean {
   const [dx, dy, dz] = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]];
+  // from below the floor: behind it is the open sky
+  if (eye[1] < 0) return false;
   let exit = Infinity;
   room.forEach((a, i) => {
     const b = room[(i + 1) % room.length];
@@ -52,7 +54,7 @@ export function lensPoint(at: { x: number; y: number; z: number }, rotation: num
 
 /** Where a room's name stands in its room (above its floor), or null when a wall hides it or it would lie over another room. */
 export function nameSpot(eye: Point, axes: { right: Point; up: Point }, middle: Vec2, half: Vec2, room: { points: readonly Vec2[]; ground: number; top: number }, things: Obstacles, open: number): Point | null {
-  const walls = { walls: things.walls, boxes: [] };
+  const walls = { ...things, boxes: [] };
   for (const y of NAME_HEIGHTS) {
     const at: Point = [middle[0], room.ground + y, middle[1]];
     const free = [[0, 0], [-1, -1], [1, -1], [-1, 1], [1, 1]].every(([u, v]) => {

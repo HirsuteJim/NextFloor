@@ -19,6 +19,9 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 - **Readings on the display of a wall thermostat** (*Settings*, off by default): the temperature, the humidity, the target and what it does right now, with an orange ring while it heats and a blue one while it cools. Works on the wall thermostat of the smart home pack, and on an own 3D model with a part called `Screen`.
 - **White tones in the quick menu of a colour light:** its ring now starts with 2700 K and 3000 K, so everyday warm white is one tap away instead of a mixed orange. White dots show their Kelvin number, the one in use is marked, and a light is only offered tones it can reach.
 
+- **Looking into a room from outside it**: with solid walls, move the camera out of a room backwards and the wall it went through makes way, with its doors, windows and everything on your side of it. It stands again when you go back in or look past the room.
+- **Views from below**: the camera now goes down below the floor and looks up into the rooms; the floors make way for it.
+
 ### Changed
 
 - **Light icons in the room panel show the light's colour**: the icon of a light that is on takes the colour or white tone the light reports, instead of always the same orange. A light that reports no colour looks as before.
@@ -27,6 +30,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey, and white and pale lamps took the neutral tone of the look (brown in warm evening).
 - **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving a finger no longer dims the light or moves the view until the holding finger lifts. A hold that opens nothing leaves the view free to drag. Pressing with the right or middle button, Shift or Ctrl no longer counts as a long press, in the view and on the round markers.
+- **Two fingers on the 3D view stay on the page**: the Home Assistant app reads a swipe with two fingers as "page back" or "forward", so panning could switch to another dashboard tab.
 - **Wall thermostat near a TV or speaker:** its display no longer shows the film or song playing beside it.
 
 ## [0.39.13] - 2026-12-31

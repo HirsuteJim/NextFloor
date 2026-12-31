@@ -109,3 +109,16 @@ test("walking moves the eye along its heading, turns with the stick and stays in
   for (let i = 0; i < 50; i++) stepWalk(walk, 100);
   assert.ok(Math.abs(walk.eye.x) <= 1 && Math.abs(walk.eye.z) <= 1, "never leaves the floor");
 });
+
+test("the view goes down below the floor, and a drag still moves the picture with the finger there", () => {
+  const v = view();
+  for (let i = 0; i < 20; i++) orbitView(v, 0, -300, 500);
+  assert.ok(cameraPosition(v).y < v.target.y - 5, "looking up from below");
+  assert.ok(v.phi < Math.PI);
+  const ahead = view({ phi: 0.8, theta: 0 });
+  const under = view({ phi: Math.PI - 0.8, theta: 0 });
+  const [z0, z1] = [ahead.target.z, under.target.z];
+  panView(ahead, 0, 100, 500, 50);
+  panView(under, 0, 100, 500, 50);
+  assert.ok(ahead.target.z < z0 && under.target.z > z1);
+});
