@@ -7,6 +7,9 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Changed
 
 - **Light icons in the room panel show the light's colour**: the icon of a light that is on takes the colour or white tone the light reports, instead of always the same orange. A light that reports no colour looks as before.
+### Added
+
+- **Kelvin beside the colour temperature slider**: the room panel and the quick menu of a light show the colour temperature as a number, and it follows the slider while you move it. The light still changes when you let go, and slider and number then show what the light reports.
 
 ### Fixed
 
