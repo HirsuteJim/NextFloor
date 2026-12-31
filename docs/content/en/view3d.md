@@ -53,6 +53,7 @@ Open a room to get its panel:
 - Realistic look: per room *Floor tone* gives the floor material a colour (it keeps its grain), *Floor gloss* makes it matte (no sun highlight) or glossy, *Settings → Room door colour* colours the doors and frames inside the house, and a door's own form can override it. *Settings → Roof colour* colours the roof covering and the top of parapets, exactly as picked, without the look's light and shade (empty: the look's own grey).
 - In the *Realistic* look a wall with a colour set shows it as painted plaster also without *Solid*; the front walls stay see-through. Walls with a material other than plaster keep their material.
 - *Settings → Plain wall colours* shows painted walls in exactly their colour in the realistic look, without plaster texture. In every look they take no lamp light inside, and the dark strip along the floor is gone. Walls of brick, wood or tiles keep their material and their light. For no shadows at all, also switch off the sun shadows in the view options.
+- *From a photo*, beside every wall colour, takes the colour from a picture of your wall: choose or take a photo and tap an evenly lit spot. The photo stays on your device.
 
 ## Maps
 
