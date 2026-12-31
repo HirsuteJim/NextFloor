@@ -26,6 +26,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Temperature and humidity on the walls** (*Settings*, off by default): every room shows its values on a card at a free wall, beside doors, windows and cabinets. When the view turns, the card moves to a wall you can see. For *Tall walls*, the cut and sloped walls have no room for a card. A room can leave its card out.
 - **People and cameras as part of the room** (*Settings*, off by default): their markers shrink with the room when you zoom out, a person stands beside or above the furniture instead of in it and is hidden by the walls in front. A small marker keeps a finger-sized place to tap.
+### Added
+
+- **Own 3D models with lamps** show the true colour and brightness of their bulbs: a glass or shade whose material name starts with `Lamp` shines like the lamp you placed in it, or like the light the model is linked to. One glass with two lamps shows both colours, and a tap on it switches the nearer one.
+- **Lamps as bright as their bulbs** (*Settings*, off by default): lamp shades follow the brightness that was set, from almost dark at 1 % to full, instead of only its upper half.
 
 ### Fixed
 

@@ -1228,6 +1228,8 @@ SETTINGS_SCHEMA = vol.Schema(
         vol.Optional("room_markers"): bool,
         # temperature and humidity on a card at a wall of every room; no default, so plans stay as stored
         vol.Optional("wall_climate"): bool,
+        # lamp shades drawn over the whole range of brightness; no default, so plans stay as stored
+        vol.Optional("true_lamps"): bool,
         # the sun's arc and a compass ring around the plot
         vol.Optional("sun_arc", default=False): bool,
         # dashboard card options set up once, by name (a card says `template: name`)
