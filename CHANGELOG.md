@@ -13,6 +13,9 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Your own light presets**: choose the buttons below a light in the room panel yourself (Settings, *Favourites*, *Light presets*): colours, colour temperatures in kelvin and effects. A light only shows the ones it can do, and a tone just outside its range becomes the limit itself. Without a list of your own, the six built-in colours stay.
+### Added
+
+- **Plain wall colours** (Settings): in the realistic look painted walls show exactly their colour, without the plaster texture. In every look they take no lamp light inside, and the dark strip along the floor is gone. Walls of brick, wood or tiles keep their material and their light. Off by default.
 
 ### Fixed
 
