@@ -14,6 +14,7 @@ import { laundryInPlan, liveScreens, liveSprays, mediaInPlan, readSun, roofWindo
 import { watchedEntities } from "./view3d/watch-list.ts";
 import { roomToggleLights, roomToggleMode, type RoomToggle } from "./view3d/room-toggle.ts";
 import { ownTaps, tapStatusEntity } from "./view3d/own-taps.ts";
+import { mixWithOthers, silenceStream } from "./view3d/quiet-window.ts";
 import { lightAnimation, lightEffectSource } from "../light-effects.ts";
 import { hexColor, ON_AMBER, pinEffect, stateLook } from "../on-look.ts";
 import type { PlacementInfo } from "../plugins/api.ts";
@@ -155,6 +156,7 @@ export class NfView3d extends LitElement {
     _screensaver: { state: true },
     _camBookmarks: { state: true },
     _pluginWindow: { state: true },
+    _pluginWindowBig: { state: true },
     _plate: { state: true },
     _blend: { state: true },
     _wallBig: { state: true },
@@ -316,6 +318,9 @@ export class NfView3d extends LitElement {
   private lastActivity = Date.now();
   /** A window a plugin opened in the lower right corner (a camera's live picture). */
   private declare _pluginWindow: { node: Node; title: string } | null;
+  /** A tap on that window makes it large, the next one small again. */
+  private declare _pluginWindowBig: boolean;
+  private pluginWindowSound: (() => void) | null = null;
   /** Where each placed device stands, for plugins that handle its taps. */
   private placementInfo = new Map<string, PlacementInfo>();
   /** The buttons of a tapped switch plate or socket to pick from. */
@@ -540,6 +545,7 @@ export class NfView3d extends LitElement {
     this._screensaver = false;
     this._camBookmarks = loadCamBookmarks();
     this._pluginWindow = null;
+    this._pluginWindowBig = false;
     this._plate = null;
     this._wallBig = null;
     this._blend = 0.6;
@@ -625,6 +631,8 @@ export class NfView3d extends LitElement {
 
   disconnectedCallback(): void {
     super.disconnectedCallback();
+    this.pluginWindowSound?.();
+    this.pluginWindowSound = null;
     this.stopPlugins?.();
     this.stopPlugins = null;
     this.listenToAnnouncements(false);
@@ -889,6 +897,10 @@ export class NfView3d extends LitElement {
     if (changed.has("building") || changed.has("_forecast") || changed.has("_thumbs") || changed.has("_thumbsCompact") || changed.has("clock") || changed.has("_stacked") || changed.has("_alerts") || changed.has("roomId") || changed.has("_shortStage")) this.measureTopLeft();
     if (changed.has("announcements") || (changed.has("hass") && this.announcements && !this.stopAnnouncements)) this.listenToAnnouncements(this.announcements && !!this.hass && this.isConnected);
     if (changed.has("hass") && this.live?.el) this.live.el.hass = this.hass;
+    if (changed.has("_pluginWindow")) {
+      this.pluginWindowSound?.();
+      this.pluginWindowSound = this._pluginWindow ? mixWithOthers() : null;
+    }
     // a plugin window's content (a Home Assistant card) gets every new hass
     const windowNode = this._pluginWindow?.node as (Node & { hass?: unknown }) | undefined;
     if (changed.has("hass") && windowNode && "hass" in windowNode) windowNode.hass = this.hass;
@@ -1407,7 +1419,8 @@ export class NfView3d extends LitElement {
         const t = roomClimateValue(hass, floor, room, "temperature");
         const h = roomClimateValue(hass, floor, room, "humidity");
         if (t === null && h === null) continue;
-        cards.set(room.id, { temperature: t !== null ? `${formatNumber(hass, fromCelsius(hass, t), 1)} ${tempUnit(hass)}` : "", humidity: h !== null ? `${formatNumber(hass, h, 0)} %` : "" });
+        // a card is read from across the house: whole degrees Fahrenheit, tenths only in Celsius, and the unit is known
+        cards.set(room.id, { name: this.roomLabels ? room.name : "", temperature: t !== null ? `${formatNumber(hass, fromCelsius(hass, t), tempUnit(hass) === "°F" ? 0 : 1)}°` : "", humidity: h !== null ? `${formatNumber(hass, h, 0)} %` : "" });
       }
     return cards;
   }
@@ -2857,17 +2870,23 @@ export class NfView3d extends LitElement {
       showWindow: (node, options) => {
         if (node && "hass" in node) (node as Node & { hass: unknown }).hass = this.hass;
         this._pluginWindow = node ? { node, title: options?.title ?? "" } : null;
+        this._pluginWindowBig = false;
       },
       moreInfo: (id) => openMoreInfo(this, id ?? entityId),
     });
   }
 
+  /** A tap on the picture, not on one of its buttons. */
+  private pluginWindowTapped = (e: Event): void => {
+    if (!e.composedPath().some((n) => n instanceof HTMLElement && n.matches("button, a, input, select, ha-icon-button"))) this._pluginWindowBig = !this._pluginWindowBig;
+  };
+
   private renderPluginWindow() {
     const w = this._pluginWindow;
     if (!w) return nothing;
-    return html`<div class="nf-plugin-window" @pointerdown=${(e: Event) => e.stopPropagation()}>
+    return html`<div class="nf-plugin-window ${this._pluginWindowBig ? "nf-pw-big" : ""}" @pointerdown=${(e: Event) => e.stopPropagation()}>
       <div class="nf-pw-head"><span>${w.title}</span><button class="nf-pw-close" aria-label=${translate(this.hass, "close")} @click=${() => (this._pluginWindow = null)}>✕</button></div>
-      <div class="nf-pw-body">${w.node}</div>
+      <div class="nf-pw-body" @click=${this.pluginWindowTapped} @streams=${silenceStream}>${w.node}</div>
     </div>`;
   }
 
@@ -4450,6 +4469,10 @@ export class NfView3d extends LitElement {
         box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45);
         color: #e6f4fb;
       }
+      /* large, but the plan stays in sight around it; on a phone never smaller than before */
+      .nf-pw-big {
+        width: max(min(420px, calc(100% - 24px)), min(82%, calc((82cqh - 34px) * 16 / 9)));
+      }
       .nf-pw-head {
         display: flex;
         align-items: center;
@@ -4472,6 +4495,7 @@ export class NfView3d extends LitElement {
         padding: 2px 6px;
       }
       .nf-pw-body {
+        cursor: pointer;
         line-height: 0;
       }
       .nf-clock {

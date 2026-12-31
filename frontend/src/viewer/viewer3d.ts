@@ -106,8 +106,8 @@ import { disposeLampParts, lightModel, shadeLevel, tappedLamp, type ModelLamp, t
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { LaundryLayer, type LaundryInput, type LaundryMachine } from "./live-laundry.ts";
 import { CARD, ClimateLayer, type CardFloor, type RoomClimate } from "./live-climate.ts";
-import { obstaclesOf, wallSpots, type Obstacles } from "./wall-spots.ts";
-import { CAMERA_SIZE, FINGER, fullSize, markerScale, PERSON_SIZE, personSpot } from "./scene/room-markers.ts";
+import { covered, obstaclesOf, wallSpots, type Obstacles } from "./wall-spots.ts";
+import { CAMERA_SIZE, FINGER, fullSize, markerScale, NAME_SIZE, nameSpot, PERSON_SIZE, personSpot } from "./scene/room-markers.ts";
 import { ThermostatLayer, type LiveThermostat, type ThermostatText } from "./live-thermostats.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh, modelScreen } from "./meshes.ts";
@@ -216,7 +216,8 @@ interface FloorView {
   lampRanges: Map<string, { start: number; end: number }>;
   /** Room box and room labels with their centres, so labels are placed without recomputing them. */
   bbox: { x0: number; x1: number; z0: number; z1: number } | null;
-  roomPins: { pin: HTMLButtonElement; room: Room; cx: number; cz: number }[];
+  /** `aspect`: width to height of the label, measured once per text. */
+  roomPins: { pin: HTMLButtonElement; room: Room; cx: number; cz: number; aspect?: number }[];
   /** The floor's notes as pins; a tap opens the whole text. */
   notePins: { pin: HTMLButtonElement; note: PlanNote }[];
   /** Size of the floor label, measured once per text (reading it every frame forces a layout). */
@@ -476,6 +477,7 @@ export class NextFloorViewer {
   /** What hides things on a floor, found once per plan (wall-spots.ts), and where each person's marker stands now. */
   private obstacles = new Map<string, Obstacles>();
   private personAt = new Map<string, { key: string; at: [number, number, number] }>();
+  private readonly climatePoint = new Vector3();
   private climateSpots = new Map<string, Pick<CardFloor, "spots" | "things">>();
   private readonly thermostatLayer: ThermostatLayer;
   private thermostats: { furnitureId: string; floorId: string; text: ThermostatText }[] = [];
@@ -1413,7 +1415,11 @@ export class NextFloorViewer {
       const found = this.climateSpots.get(fv.floor.id);
       return found && !this.houseView && floorShowsMarkers(fv, this.otherFloor(fv)) ? [{ ...found, id: fv.floor.id, standing: this.wallMode === "auto" ? fv.mask.standing.value : 0, glass: fv.mask.glass.value }] : [];
     });
-    return this.climateLayer.step(now, this.camera.position, floors, this.controls.walk ? null : this.roomId);
+    const inView = (x: number, y: number, z: number): boolean => {
+      const p = this.climatePoint.set(x, y, z).project(this.camera);
+      return p.z < 1 && Math.abs(p.x) < 0.95 && Math.abs(p.y) < 0.95;
+    };
+    return this.climateLayer.step(now, this.camera.position, inView, floors, this.controls.walk ? null : this.roomId);
   }
 
   /** The displays of thermostats: on the screen part of a pack item, or on the part of an own 3D model called "Screen". */
@@ -1570,7 +1576,10 @@ export class NextFloorViewer {
     const same = info.size === this.roomInfo.size && [...info].every(([k, v]) => this.roomInfo.get(k) === v);
     if (same) return;
     this.roomInfo = info;
-    for (const fv of this.floors) for (const rp of fv.roomPins) this.fillRoomPin(rp.pin, rp.room.name, info.get(rp.room.id));
+    for (const fv of this.floors) for (const rp of fv.roomPins) {
+      this.fillRoomPin(rp.pin, rp.room.name, info.get(rp.room.id));
+      rp.aspect = undefined;
+    }
   }
 
   /** Text under the floor names in the house view, e.g. "5 rooms · 3 lights on · 1 open". */
@@ -3950,8 +3959,12 @@ export class NextFloorViewer {
       const hide = fv.to < 0.99 || fv.o < 0.9 || house || this.roomId !== null || this.otherFloor(fv);
       const y = fv.floor.elevation + fv.y + 0.05;
       for (const roomPin of fv.roomPins) {
-        const spot = hide ? null : this.screenPoint([roomPin.cx, y, roomPin.cz], 1.1);
-        this.labelPlacer.place(roomPin.pin, spot && !spot.off ? centredAt(spot) : null);
+        if (!hide && this.building?.settings.room_markers) {
+          this.placeName(roomPin, fv);
+          continue;
+        }
+        const spot = hide || this.climateLayer.shows(roomPin.room.id) ? null : this.screenPoint([roomPin.cx, y, roomPin.cz], 1.1);
+        this.labelPlacer.place(roomPin.pin, spot && !spot.off ? centredAt(spot) + fullSize(roomPin.pin) : null);
       }
       // notes stand on their floor's views (and in a room), not in the house view
       const noNotes = house || fv.o < 0.9 || this.otherFloor(fv);
@@ -3997,13 +4010,17 @@ export class NextFloorViewer {
         this.labelPlacer.place(pin, null);
         continue;
       }
+      const camera = this.building?.settings.room_markers && marker.id.startsWith("camera.");
+      if (camera && !house && this.behindWall(fv!, [marker.x, marker.y, marker.z])) {
+        this.labelPlacer.place(pin, null);
+        continue;
+      }
       const mode = this.roomId === null ? (marker.full ? "full" : "") : marker.roomId === this.roomId ? "full" : "dim";
       if (this.pinMode.get(pin) !== mode) {
         this.pinMode.set(pin, mode);
         pin.classList.toggle("nf-dev-full", mode === "full");
         pin.classList.toggle("nf-dev-dim", mode === "dim");
       }
-      const camera = this.building?.settings.room_markers && marker.id.startsWith("camera.");
       this.labelPlacer.place(pin, centredAt(spot) + (camera ? this.shrunk(pin, CAMERA_SIZE, [marker.x, fv!.floor.elevation + fv!.y + marker.y, marker.z]) : fullSize(pin)));
     }
   }
@@ -4016,6 +4033,36 @@ export class NextFloorViewer {
     if (pin.style.getPropertyValue("--nf-tap") !== pad) pin.style.setProperty("--nf-tap", pad);
     pin.classList.add("nf-in-room");
     return ` scale(${k.toFixed(3)})`;
+  }
+
+  /** Whether a wall stands between the camera and a point `p` of the floor (above its level). */
+  private behindWall(fv: FloorView, p: [number, number, number]): boolean {
+    const c = this.camera.position;
+    const { standing, glass } = fv.mask;
+    return covered([c.x, c.y - fv.floor.elevation - fv.y, c.z], p, { walls: this.obstaclesIn(fv).walls, boxes: [] }, glass.value | (0xffff & ~standing.value));
+  }
+
+  /** A room's name as part of the room (setting `room_markers`): never wider than the room, and hidden behind walls. */
+  private placeName(roomPin: FloorView["roomPins"][number], fv: FloorView): void {
+    const { pin, room, cx, cz } = roomPin;
+    if (this.climateLayer.shows(room.id)) {
+      this.labelPlacer.place(pin, null);
+      return;
+    }
+    if (!roomPin.aspect && pin.hidden) pin.hidden = false; // a hidden one has no size
+    const aspect = (roomPin.aspect ||= pin.offsetWidth / (pin.offsetHeight || 1)) || 3;
+    const [xs, zs] = [0, 1].map((i) => room.points.map((p) => p[i]));
+    const height = Math.min(NAME_SIZE, (0.9 * Math.min(Math.max(...xs) - Math.min(...xs), Math.max(...zs) - Math.min(...zs))) / aspect);
+    const base = fv.floor.elevation + fv.y;
+    const cam = this.camera.position;
+    const m = this.camera.matrixWorld.elements;
+    const { standing, glass } = fv.mask;
+    const top = standing.value === 0 ? fv.floor.cut_height : fv.floor.height;
+    const found = nameSpot([cam.x, cam.y - base, cam.z], { right: [m[0], m[1], m[2]], up: [m[4], m[5], m[6]] }, [cx, cz], [(height * aspect) / 2, height / 2], { points: room.points, ground: roomOffset(room), top }, this.obstaclesIn(fv), glass.value | (0xffff & ~standing.value));
+    const at = found && ([found[0], base + found[1], found[2]] as [number, number, number]);
+    const spot = at && this.screenPoint(at);
+    if (spot && !spot.off && pin.hidden) pin.hidden = false;
+    this.labelPlacer.place(pin, spot && !spot.off ? centredAt(spot) + this.shrunk(pin, height, at) : null);
   }
 
   /** A person as part of the room (setting `room_markers`): where the marker is free, and hidden behind walls. */
