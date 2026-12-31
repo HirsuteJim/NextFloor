@@ -22,6 +22,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Washing machine and dryer in 3D**: on request the door shows the stage as a symbol, the time left and a ring that fills. A sign can float above the machine with the same; machines that stand together share it. An own model can hold both machines of a tower.
+### Added
+
+- **Temperature and humidity on the walls** (*Settings*, off by default): every room shows its values on a card at a free wall, beside doors, windows and cabinets. When the view turns, the card moves to a wall you can see. For *Tall walls*, the cut and sloped walls have no room for a card. A room can leave its card out.
+- **People and cameras as part of the room** (*Settings*, off by default): their markers shrink with the room when you zoom out, a person stands beside or above the furniture instead of in it and is hidden by the walls in front. A small marker keeps a finger-sized place to tap.
 
 ### Fixed
 
