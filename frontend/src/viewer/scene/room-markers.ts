@@ -43,6 +43,13 @@ export function overOtherRoom(eye: Point, p: Point, room: readonly Vec2[], top: 
   return eye[1] + dy * exit > top;
 }
 
+/** The place just in front of a camera's lens: the camera itself may be drawn inside the wall it hangs on. */
+export function lensPoint(at: { x: number; y: number; z: number }, rotation: number | null | undefined): Point {
+  if (!rotation) return [at.x, at.y, at.z];
+  const a = (rotation * Math.PI) / 180;
+  return [at.x - 0.2 * Math.sin(a), at.y, at.z + 0.2 * Math.cos(a)];
+}
+
 /** Where a room's name stands in its room (above its floor), or null when a wall hides it or it would lie over another room. */
 export function nameSpot(eye: Point, axes: { right: Point; up: Point }, middle: Vec2, half: Vec2, room: { points: readonly Vec2[]; ground: number; top: number }, things: Obstacles, open: number): Point | null {
   const walls = { walls: things.walls, boxes: [] };

@@ -107,7 +107,7 @@ import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { LaundryLayer, type LaundryInput, type LaundryMachine } from "./live-laundry.ts";
 import { CARD, ClimateLayer, type CardFloor, type RoomClimate } from "./live-climate.ts";
 import { covered, obstaclesOf, wallSpots, type Obstacles } from "./wall-spots.ts";
-import { CAMERA_SIZE, FINGER, fullSize, markerScale, NAME_SIZE, nameSpot, PERSON_SIZE, personSpot } from "./scene/room-markers.ts";
+import { lensPoint, CAMERA_SIZE, FINGER, fullSize, markerScale, NAME_SIZE, nameSpot, PERSON_SIZE, personSpot } from "./scene/room-markers.ts";
 import { ThermostatLayer, type LiveThermostat, type ThermostatText } from "./live-thermostats.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh, modelScreen } from "./meshes.ts";
@@ -4011,7 +4011,7 @@ export class NextFloorViewer {
         continue;
       }
       const camera = this.building?.settings.room_markers && marker.id.startsWith("camera.");
-      if (camera && !house && this.behindWall(fv!, [marker.x, marker.y, marker.z])) {
+      if (camera && !house && this.behindWall(fv!, lensPoint(marker, fv!.floor.placements.find((p) => p.entity_id === marker.id)?.rotation))) {
         this.labelPlacer.place(pin, null);
         continue;
       }
