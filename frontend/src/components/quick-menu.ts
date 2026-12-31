@@ -8,7 +8,7 @@ import { lightRing } from "../live/light-ring.ts";
 import { openMoreInfo, stateText } from "../markers.ts";
 import { tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
-import { kelvinText, showKelvin } from "./kelvin-output.ts";
+import { kelvinText, pressKelvin, reported, showKelvin } from "./kelvin-output.ts";
 
 const COLOR_MODES = ["hs", "rgb", "rgbw", "rgbww", "xy"];
 const COVER_SET_POSITION = 4;
@@ -134,11 +134,12 @@ export class NfQuickMenu extends LitElement {
                   min=${kMin}
                   max=${kMax}
                   step="100"
-                  .value=${String(kNow)}
+                  .value=${reported(String(kNow))}
                   aria-label=${this.t("color_temp")}
+                  @pointerdown=${pressKelvin}
                   @input=${showKelvin}
                   @change=${(e: Event) => this.call("light", "turn_on", { color_temp_kelvin: Number((e.target as HTMLInputElement).value) })}
-                  /><output class="qm-kelvin" .value=${kelvinText(st.attributes.color_temp_kelvin)}></output>`
+                  /><output class="qm-kelvin" .value=${reported(kelvinText(st.attributes.color_temp_kelvin))}></output>`
               : nothing}
           </div>`
         : nothing}`;

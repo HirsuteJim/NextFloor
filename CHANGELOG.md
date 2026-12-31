@@ -6,15 +6,15 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
-- **Kelvin beside the colour temperature slider**: the room panel and the quick menu of a light show the colour temperature as a number, and it follows the slider while you move it. The light still changes when you let go.
-- **Your own light presets**: choose the buttons below a light in the room panel yourself (Settings, *Favourites*, *Light presets*): colours, colour temperatures in kelvin and effects. A light only shows the ones it can do. Without a list of your own, the six built-in colours stay.
-- **Plain wall colours** (Settings): painted walls show exactly their colour, without the plaster texture of the realistic look, without lamp light on the walls inside and without the dark strip along the floor. Off by default.
+- **Kelvin beside the colour temperature slider**: the room panel and the quick menu of a light show the colour temperature as a number, and it follows the slider while you move it. The light still changes when you let go, and slider and number then show what the light reports.
+- **Your own light presets**: choose the buttons below a light in the room panel yourself (Settings, *Favourites*, *Light presets*): colours, colour temperatures in kelvin and effects. A light only shows the ones it can do, and a tone just outside its range becomes the limit itself. Without a list of your own, the six built-in colours stay.
+- **Plain wall colours** (Settings): in the realistic look painted walls show exactly their colour, without the plaster texture. In every look they take no lamp light inside, and the dark strip along the floor is gone. Walls of brick, wood or tiles keep their material and their light. Off by default.
 - **Lights in the room panel**: the arrow beside a light folds its sliders and colours away, and the grip in front of it moves it up or down the list. Folding is kept per browser, the order per Home Assistant user.
 - **Washing machine and dryer in 3D**: on request the door shows the stage as a symbol, the time left and a ring that fills. A sign can float above the machine with the same; machines that stand together share it. An own model can hold both machines of a tower.
-- **Temperature and humidity on the walls** (*Settings*, off by default): every room shows its values on a card at a free wall, beside doors, windows and cabinets. When the view turns, the card moves to a wall you can see. A room can leave its card out.
-- **People and cameras as part of the room** (*Settings*, off by default): their markers shrink with the room when you zoom out, a person stands beside or above the furniture instead of in it, and walls hide what is behind them. A small marker keeps a finger-sized place to tap.
+- **Temperature and humidity on the walls** (*Settings*, off by default): every room shows its values on a card at a free wall, beside doors, windows and cabinets. When the view turns, the card moves to a wall you can see. For *Tall walls*, the cut and sloped walls have no room for a card. A room can leave its card out.
+- **People and cameras as part of the room** (*Settings*, off by default): their markers shrink with the room when you zoom out, a person stands beside or above the furniture instead of in it and is hidden by the walls in front. A small marker keeps a finger-sized place to tap.
 - **Own 3D models with lamps** show the true colour and brightness of their bulbs: a glass or shade whose material name starts with `Lamp` shines like the lamp you placed in it, or like the light the model is linked to. One glass with two lamps shows both colours, and a tap on it switches the nearer one.
-- **Lamps as bright as their bulbs** (*Settings*, off by default): lamp shades show the whole range of brightness instead of only its upper half.
+- **Lamps as bright as their bulbs** (*Settings*, off by default): lamp shades follow the brightness that was set, from almost dark at 1 % to full, instead of only its upper half.
 - **Readings on the display of a wall thermostat** (*Settings*, off by default): the temperature, the humidity, the target and what it does right now, with an orange ring while it heats and a blue one while it cools. Works on the wall thermostat of the smart home pack, and on an own 3D model with a part called `Screen`.
 - **White tones in the quick menu of a colour light:** its ring now starts with 2700 K and 3000 K, so everyday warm white is one tap away instead of a mixed orange. White dots show their Kelvin number, the one in use is marked, and a light is only offered tones it can reach.
 
@@ -24,11 +24,17 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
+- **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey, and white and pale lamps took the neutral tone of the look (brown in warm evening).
+- **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving a finger no longer dims the light or moves the view until the holding finger lifts. A hold that opens nothing leaves the view free to drag. Pressing with the right or middle button, Shift or Ctrl no longer counts as a long press, in the view and on the round markers.
+- **Wall thermostat near a TV or speaker:** its display no longer shows the film or song playing beside it.
+
+## [0.39.13] - 2026-12-31
+
+### Fixed
+
 - **Hanging wall lighting** (#455): light follows the lower edge of a hanging free wall, including a sloped edge above a staircase.
 - **Sensor display precision** (#405): sensor values in markers keep trailing zeros when Home Assistant specifies an exact number of decimal places.
-- **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey.
-- **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving the finger no longer dims the light or turns the view.
-- **Wall thermostat near a TV or speaker:** its display no longer shows the film or song playing beside it.
+- **Save errors** (#454): the editor shows the message Home Assistant reports when a pending save loses its connection.
 
 ## [0.39.12] - 2026-12-30
 
@@ -1349,7 +1355,8 @@ The first release.
 - English and German in the box, fourteen more languages fetched on demand.
 - Free and open source, no account, no cloud: NextFloor does not talk to the internet.
 
-[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.12...main
+[Unreleased]: https://github.com/therealMRBK/NextFloor/compare/v0.39.13...main
+[0.39.13]: https://github.com/therealMRBK/NextFloor/compare/v0.39.12...v0.39.13
 [0.39.12]: https://github.com/therealMRBK/NextFloor/compare/v0.39.11...v0.39.12
 [0.39.11]: https://github.com/therealMRBK/NextFloor/compare/v0.39.10...v0.39.11
 [0.39.10]: https://github.com/therealMRBK/NextFloor/compare/v0.39.9...v0.39.10

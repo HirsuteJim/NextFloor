@@ -24,7 +24,8 @@ Die Temperatur-Skala ist von Mai bis September eine Sommer-Skala, sonst eine Win
 
 ## An den Wänden
 
-Mit *Temperatur und Feuchte an den Wänden* in den [Einstellungen](outside.md) zeigt jeder Raum mit Sensor seine Werte auf einer Karte an einer seiner Wände. Die Karte sucht sich einen freien Platz neben Türen, Fenstern und Schränken und wechselt an eine andere Wand, wenn du die Ansicht drehst. Ist ein Raum geöffnet, zeigt nur er seine Karte. In seinem Formular kann ein Raum die Karte weglassen.
+Mit *Temperatur und Feuchte an den Wänden* in den [Einstellungen](outside.md) zeigt jeder Raum mit Sensor seine Werte auf einer Karte an einer seiner Wände. Die Karte sucht sich einen freien Platz neben Türen, Fenstern und Schränken und wechselt an eine andere Wand, wenn du die Ansicht drehst. Die Karten brauchen *Hohe Wände*: Bei *Schnitt* und *Schräg* ist kein Platz für sie. Ist ein Raum geöffnet, zeigt nur er seine Karte. In seinem Formular kann ein Raum die Karte weglassen.
+
 ## Auf dem Display eines Thermostats
 
 Mit *Werte auf dem Display der Thermostate* in den [Einstellungen](outside.md) zeigt ein Wandthermostat, das mit seiner Klima-Entity verknüpft ist, Temperatur, Feuchte, Ziel und was es gerade tut. Der Ring ist beim Heizen orange und beim Kühlen blau. Ein [eigenes 3D-Modell](models.md) kann das auch: Nenne das Teil seines Displays (oder dessen Material) `Screen`. Mach das Stück größer als in Wirklichkeit, um es von weitem zu lesen.

@@ -74,7 +74,7 @@ import { createDevicePin, pinReadout, pinStateText, pinTemperatureInText, type P
 import { isDarkColor, TINT_STRENGTH, tintPulse } from "../on-look.ts";
 import { buildStl, type StlPart } from "./export/stl.ts";
 import { SunArc } from "./scene/sun-arc.ts";
-import { buildFloorGeometry, outlineOf, SLAB, stairHoles, wallMaterialOf, wallPaintOf, type FloorGeometry, type WallPaint } from "./build.ts";
+import { buildFloorGeometry, outlineOf, plainRooms, SLAB, stairHoles, wallMaterialOf, wallPaintOf, type FloorGeometry, type WallPaint } from "./build.ts";
 import { roomViewSource } from "../rooms-only.ts";
 import { connectedStairs, type ConnectedStair } from "./build/stair-context.ts";
 import { generateWalls, wallOptions } from "../geometry/walls.ts";
@@ -107,7 +107,7 @@ import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { LaundryLayer, type LaundryInput, type LaundryMachine } from "./live-laundry.ts";
 import { CARD, ClimateLayer, type CardFloor, type RoomClimate } from "./live-climate.ts";
 import { obstaclesOf, wallSpots, type Obstacles } from "./wall-spots.ts";
-import { CAMERA_SIZE, FINGER, markerScale, PERSON_SIZE, personSpot } from "./scene/room-markers.ts";
+import { CAMERA_SIZE, FINGER, fullSize, markerScale, PERSON_SIZE, personSpot } from "./scene/room-markers.ts";
 import { ThermostatLayer, type LiveThermostat, type ThermostatText } from "./live-thermostats.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh, modelScreen } from "./meshes.ts";
@@ -422,7 +422,7 @@ export class NextFloorViewer {
       if (d && !this.deviceInReach(d.floorId, d.roomId)) return this.options.onRoomTap?.(d.floorId, d.roomId);
       this.options.onDeviceTap?.(id, x, y);
     },
-    hold: (id, x, y, keyboard) => this.options.onDeviceHold?.(id, x, y, keyboard),
+    hold: (id, x, y, pointerId) => void this.options.onDeviceHold?.(id, x, y, pointerId),
   };
   /** A tap switches devices only in the opened room (outside any room: once their floor is open). */
   private tapInRoom = false;
@@ -1509,7 +1509,8 @@ export class NextFloorViewer {
       const lit = face && st?.effect && !pulsing ? (animateGlow(face, st.effect, this.effectTime) ?? face) : face;
       const k = lit ? (0.35 + 0.65 * lit.level) * TINT_STRENGTH * (pulsing ? tintPulse(this.effectTime) : 1) : 0;
       for (const mat of (m.group.userData.own ?? []) as MeshStandardMaterial[]) {
-        if (!mat.emissive) continue;
+        // the glass of a lamp shows its bulb alone (model-lamps.ts)
+        if (!mat.emissive || mat.userData.nfLamp) continue;
         const own = ((mat.userData.nfEmissive as Color | undefined) ??= mat.emissive.clone());
         mat.emissive.copy(own);
         if (lit) mat.emissive.add(new Color(lit.color[0] * k, lit.color[1] * k, lit.color[2] * k));
@@ -1812,7 +1813,7 @@ export class NextFloorViewer {
     return new OrbitControls(this.renderer.domElement, this.camera, {
       change: () => this.wake(),
       tap: (x, y) => this.onTap(x, y),
-      hold: (x, y) => this.onHold(x, y),
+      hold: (x, y, pointerId) => this.onHold(x, y, pointerId),
       swipeStart: (x, y, dx, dy) => this.swipeStart(x, y, dx, dy),
       swipeMove: (dy) => this.swipe && this.options.onDeviceSwipe?.(this.swipe.entity, "move", dy, this.swipe.x, this.swipe.y),
       swipeEnd: () => {
@@ -1912,7 +1913,9 @@ export class NextFloorViewer {
   /** Light surface of a floor (rebuilt with the floor plan and when the detail level changes). */
   private buildLightSurface(fv: FloorView): void {
     const cell = this.lowQuality ? 0.5 : 0.25;
-    const surface = buildLightSurface(fv.floor, fv.geo.walls2d, fv.geo.wallBuckets, fv.geo.openings, cell, fv.geo.holes, fv.geo.roofUnder, !this.building?.settings.plain_walls);
+    const settings = this.building?.settings;
+    const plain = settings?.plain_walls ? plainRooms(settings, fv.floor.rooms) : undefined;
+    const surface = buildLightSurface(fv.floor, fv.geo.walls2d, fv.geo.wallBuckets, fv.geo.openings, cell, fv.geo.holes, fv.geo.roofUnder, plain);
     // rooms joined by "no wall" form one zone: a lamp lights the open neighbour as if it stood in the same room
     const zones = lightZonesOf(fv.floor, fv.geo.openRooms);
     fv.lightZones = zones.some((z, i) => z !== i) ? zones : null;
@@ -2600,13 +2603,14 @@ export class NextFloorViewer {
       const glow = glows[i];
       // a lit shade glows in the light's colour, brighter with more brightness; a tap flashes it white
       const k = glow ? (trueLamps ? shadeLevel(this.trueLevel(d, glow.level)) : 0.55 + 0.45 * glow.level) : 0;
-      const shadeC = glow ? new Color(...(glow.color.map((c) => Math.min(1, c * k)) as [number, number, number])) : new Color(LAMP_SHADE);
+      const shown = glow?.color.map((c) => Math.min(1, c * k)) as [number, number, number] | undefined;
+      const shadeC = !shown ? new Color(LAMP_SHADE) : trueLamps ? new Color().setRGB(...shown, SRGBColorSpace) : new Color(...shown);
       const f = flash(d.id);
       if (f > 0) shadeC.lerp(new Color(1, 1, 1), 0.7 * f);
       // the model's colours come from hex values: convert the same way (colour management)
       const c = new Color(shadeC.getHex());
       recolorLamps(colors, fv.lampShade, range, [c.r, c.g, c.b]);
-      markLit(lit.array as Float32Array, fv.lampShade, range, !!glow);
+      markLit(lit.array as Float32Array, fv.lampShade, range, glow ? (trueLamps ? 2 : 1) : 0);
     });
     attr.needsUpdate = true;
     lit.needsUpdate = true;
@@ -3335,9 +3339,9 @@ export class NextFloorViewer {
     this.scene.add(this.ghost);
   }
 
-  private onHold(x: number, y: number): void {
+  private onHold(x: number, y: number, pointerId: number): boolean {
     const hit = this.pick(x, y);
-    if (hit && "entity" in hit) this.options.onDeviceHold?.(hit.entity, x, y);
+    return !!hit && "entity" in hit && this.options.onDeviceHold?.(hit.entity, x, y, pointerId) === true;
   }
 
   /** A mostly vertical drag on a lamp or blind becomes a swipe (unless furnishing). */
@@ -3975,7 +3979,7 @@ export class NextFloorViewer {
         continue;
       }
       const spot = shows ? this.screenPoint([person.x, fv.floor.elevation + fv.y + 0.9, person.z]) : null;
-      this.labelPlacer.place(pin, spot && !spot.off ? centredAt(spot) : null);
+      this.labelPlacer.place(pin, spot && !spot.off ? centredAt(spot) + fullSize(pin) : null);
     }
     for (const marker of this.devices) {
       const pin = this.devicePins.get(marker.id)?.el;
@@ -3999,8 +4003,8 @@ export class NextFloorViewer {
         pin.classList.toggle("nf-dev-full", mode === "full");
         pin.classList.toggle("nf-dev-dim", mode === "dim");
       }
-      const camera = this.building?.settings.room_markers && (alert || marker.id.startsWith("camera."));
-      this.labelPlacer.place(pin, centredAt(spot) + (camera ? this.shrunk(pin, CAMERA_SIZE, [marker.x, fv!.floor.elevation + fv!.y + marker.y, marker.z]) : ""));
+      const camera = this.building?.settings.room_markers && marker.id.startsWith("camera.");
+      this.labelPlacer.place(pin, centredAt(spot) + (camera ? this.shrunk(pin, CAMERA_SIZE, [marker.x, fv!.floor.elevation + fv!.y + marker.y, marker.z]) : fullSize(pin)));
     }
   }
 

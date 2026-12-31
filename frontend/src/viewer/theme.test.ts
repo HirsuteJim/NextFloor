@@ -140,7 +140,15 @@ test("a green floor colour (a heat map's low end, #310) keeps the room's floor m
   assert.ok(!floorBranch.includes("uTexGrass") && !floorBranch.includes("nfGrass"), "floors never pick the grass");
 });
 
-test("the shades of lit lamps are kept out of the neutral tone for stock neon blue", () => {
+test("plain wall colours: painted plaster returns its bare paint before texture and light, other wall materials do not", () => {
+  const shader = { uniforms: {} as Record<string, unknown>, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\nvoid main() {\n#include <color_fragment>\n}" };
+  themed(new MeshBasicMaterial(), { value: 4 }, false, false, "wall").onBeforeCompile(shader as never, undefined as never);
+  assert.equal(shader.uniforms.uNfPlainWalls, plainWallsUniform);
+  assert.equal(shader.fragmentShader.split("uNfPlainWalls > 0.5").length, 2);
+  assert.match(shader.fragmentShader, /wm == 8[\s\S]*if \(uNfPlainWalls > 0\.5\) return nfFullPaint\(vNfTile\);/);
+});
+
+test("the shades of lit lamps keep their colour, blue and white tones included", () => {
   const uniform = { value: 4 };
   const lamp = themed(new MeshBasicMaterial(), uniform, false, false, "", false, true);
   const plain = themed(new MeshBasicMaterial(), uniform);
@@ -154,12 +162,19 @@ test("the shades of lit lamps are kept out of the neutral tone for stock neon bl
   assert.ok(compile(lamp).vertexShader.includes("vNfLit = lit;"));
   assert.ok(!compile(plain).fragmentShader.includes("#define NF_LIT"));
   assert.ok(!compile(plain).vertexShader.includes("vNfLit"));
+  // nordic, warm evening and minimal: the neutral ramp comes after the colours that stay, and a lit shade is always one of those
+  const source = compile(lamp).fragmentShader;
+  assert.match(source, /bool nfOwnColour\(vec3 c, float saturation\) \{\s+return nfLitShade\(\) \|\|/);
+  for (const [look, ramp] of [[5, "vec3 warm"], [6, "vec3 dusk"], [7, "return mix(vec3(0.54"]] as const) {
+    const branch = source.slice(source.indexOf(`uTheme == ${look})`));
+    assert.ok(branch.indexOf("nfOwnColour(c, saturation)") > 0 && branch.indexOf("nfOwnColour(c, saturation)") < branch.indexOf(ramp), `look ${look}`);
+  }
 });
 
-test("plain wall colours: painted plaster returns its bare paint before texture and light, other wall materials do not", () => {
-  const shader = { uniforms: {} as Record<string, unknown>, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\nvoid main() {\n#include <color_fragment>\n}" };
-  themed(new MeshBasicMaterial(), { value: 4 }, false, false, "wall").onBeforeCompile(shader as never, undefined as never);
-  assert.equal(shader.uniforms.uNfPlainWalls, plainWallsUniform);
-  assert.equal(shader.fragmentShader.split("uNfPlainWalls > 0.5").length, 2);
-  assert.match(shader.fragmentShader, /wm == 8[\s\S]*vec3 paint = nfPaint\(vNfTile\.y\);\s+if \(uNfPlainWalls > 0\.5\) return paint;/);
+test("shades that are as bright as their bulbs are not lifted by the realistic and architectural looks", () => {
+  const material = themed(new MeshBasicMaterial(), { value: 4 }, false, false, "", false, true);
+  const shader = { uniforms: {}, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\n#include <color_fragment>" };
+  material.onBeforeCompile(shader as never, null as never);
+  const themedCode = shader.fragmentShader.slice(shader.fragmentShader.indexOf("vec3 nfThemed("));
+  assert.ok(themedCode.indexOf("nfTrueShade()") > 0 && themedCode.indexOf("nfTrueShade()") < themedCode.indexOf("float strongest"));
 });
