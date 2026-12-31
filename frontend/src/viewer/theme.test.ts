@@ -140,12 +140,12 @@ test("a green floor colour (a heat map's low end, #310) keeps the room's floor m
   assert.ok(!floorBranch.includes("uTexGrass") && !floorBranch.includes("nfGrass"), "floors never pick the grass");
 });
 
-test("plain wall colours: painted plaster returns its bare paint before texture and light, other wall materials do not", () => {
+test("plain wall colours: painted plaster returns its paint before texture and light, one even shade per direction, other wall materials do not", () => {
   const shader = { uniforms: {} as Record<string, unknown>, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\nvoid main() {\n#include <color_fragment>\n}" };
   themed(new MeshBasicMaterial(), { value: 4 }, false, false, "wall").onBeforeCompile(shader as never, undefined as never);
   assert.equal(shader.uniforms.uNfPlainWalls, plainWallsUniform);
   assert.equal(shader.fragmentShader.split("uNfPlainWalls > 0.5").length, 2);
-  assert.match(shader.fragmentShader, /wm == 8[\s\S]*if \(uNfPlainWalls > 0\.5\) return nfFullPaint\(vNfTile\);/);
+  assert.match(shader.fragmentShader, /wm == 8[\s\S]*if \(uNfPlainWalls > 0\.5\) return nfFullPaint\(vNfTile\) \* nfFacing\(n\);/);
 });
 
 test("the shades of lit lamps keep their colour, blue and white tones included", () => {

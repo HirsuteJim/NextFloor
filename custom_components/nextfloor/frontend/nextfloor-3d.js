@@ -4545,6 +4545,12 @@ vec3 nfFullPaint(vec2 t) {
   vec3 v = (vec3(floor(hi / 1024.0), mod(floor(hi / 32.0), 32.0), mod(hi, 32.0)) * 8.0 + vec3(floor(lo / 64.0), mod(floor(lo / 8.0), 8.0), mod(lo, 8.0))) / 255.0;
   return mix(pow((v + 0.055) / 1.055, vec3(2.4)), v / 12.92, vec3(lessThanEqual(v, vec3(0.04045))));
 }
+// plain walls: one even shade per direction, so corners stay visible; from the paint itself down to 70 % of its light. Twice the
+// angle, turned by 11.25 degrees: walls that meet at 45 or 90 degrees always differ, and opposite walls match
+float nfFacing(vec3 n) {
+  vec2 d = normalize(n.xz + vec2(0.00001));
+  return min(1.0, 0.85 - 0.163 * ((d.x * d.x - d.y * d.y) * 0.924 + 2.0 * d.x * d.y * 0.383));
+}
 // kind: 0 floor, 1 wall (and roof), 2 frame
 vec3 nfReal(vec3 c, int kind) {
   vec3 P = vNfWorld;
@@ -4674,7 +4680,7 @@ vec3 nfReal(vec3 c, int kind) {
       else if (vNfTile.y < -0.5) {
         // plaster somebody painted (#151): tile.y = -1 - the paint in 5 bits per channel (see paintTile); the paint is the
         // colour, the plaster only its structure (0.384 and 1.04: the mean brightness of the photo and of the computed plaster)
-        if (uNfPlainWalls > 0.5) return nfFullPaint(vNfTile);
+        if (uNfPlainWalls > 0.5) return nfFullPaint(vNfTile) * nfFacing(n);
         vec3 paint = nfPaint(vNfTile.y);
         s = uTexA.z > 0.5 ? nfPhoto(uTexPlaster, q, 1.6, vec3(1.0), 0.0, 0.05) / vec4(0.384, 0.384, 0.384, 1.0) : nfPlaster(q, vec3(1.0)) / vec4(1.04, 1.04, 1.04, 1.0);
         s.rgb = paint * 0.88 * dot(s.rgb, vec3(0.299, 0.587, 0.114));
