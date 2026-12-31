@@ -16,6 +16,7 @@ import { roomSun, roomSunYear, sunnyWindowsNow } from "../live/sun-hours.ts";
 import { LOW_BATTERY, planBatteries } from "../live/batteries.ts";
 import { powerText, sinceText } from "../presence.ts";
 import { lightIconStyle } from "../live/light-icon.ts";
+import { lightPresetButtons } from "../live/light-presets.ts";
 import { carryMood, lightSetting, moodCalls } from "../live/moods.ts";
 import { allOffPlan, type ServiceCall } from "../live/all-off.ts";
 import { airingNeed, comfortScore, isSummer, mouldRisk } from "../live/room-climate.ts";
@@ -27,16 +28,6 @@ import type { HassEntity, HomeAssistant } from "../types.ts";
 
 const COVER_SET_POSITION = 4;
 const COVER_STOP = 8;
-
-/** Colour presets offered for colour lights (warm white first). */
-const SWATCHES: [number, number, number][] = [
-  [255, 181, 71],
-  [255, 236, 210],
-  [55, 224, 255],
-  [91, 124, 255],
-  [255, 95, 210],
-  [120, 255, 150],
-];
 
 const icon = (kind: DeviceKind) =>
   html`<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -693,7 +684,7 @@ export class NfRoomPanel extends LitElement {
     const modes = (a.supported_color_modes as string[] | undefined) ?? [];
     const dimmable = modes.some((m) => m !== "onoff");
     const temp = modes.includes("color_temp");
-    const color = modes.some((m) => ["hs", "rgb", "rgbw", "rgbww", "xy"].includes(m));
+    const presets = lightPresetButtons(st, this.building?.settings.light_presets);
     const pct = typeof a.brightness === "number" ? Math.round((a.brightness / 255) * 100) : 100;
     const kMin = (a.min_color_temp_kelvin as number | undefined) ?? 2200;
     const kMax = (a.max_color_temp_kelvin as number | undefined) ?? 6500;
@@ -731,15 +722,16 @@ export class NfRoomPanel extends LitElement {
             <output .value=${reported(kelvinText(a.color_temp_kelvin))}></output
           ></label>`
         : nothing}
-      ${on && color && !simple
-        ? html`<div class="nf-rp-swatches" role="group" aria-label=${this.t("color")}>
-            ${SWATCHES.map(
-              (c) => html`<button
-                class="nf-rp-swatch"
-                style="--c: rgb(${c.join(",")})"
-                aria-label="rgb(${c.join(", ")})"
-                @click=${() => this.call("light", "turn_on", { entity_id: id, rgb_color: c })}
-              ></button>`,
+      ${on && presets.length && !simple
+        ? html`<div class="nf-rp-swatches" role="group" aria-label=${this.t("light_presets")}>
+            ${presets.map(
+              (p) => html`<button
+                class="nf-rp-swatch ${p.text ? "nf-rp-swatch-text" : ""}"
+                style=${p.swatch ? `--c: ${p.swatch}` : ""}
+                title=${p.label}
+                aria-label=${p.label}
+                @click=${() => this.call("light", "turn_on", { entity_id: id, ...p.data })}
+              >${p.text}</button>`,
             )}
           </div>`
         : nothing}
@@ -1295,6 +1287,26 @@ export class NfRoomPanel extends LitElement {
         background: var(--c);
         box-shadow: 0 0 10px var(--c);
         cursor: pointer;
+      }
+      .nf-rp-swatches {
+        flex-wrap: wrap;
+      }
+      .nf-rp-swatch-text {
+        width: auto;
+        max-width: 100%;
+        padding: 0 10px;
+        border-radius: 999px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+        font: inherit;
+        font-size: 12px;
+        color: #1a1204;
+      }
+      .nf-rp-swatch-text:not([style*="--c"]) {
+        color: var(--nf-text);
+        background: color-mix(in srgb, var(--nf-text) 10%, transparent);
+        box-shadow: none;
       }
       .nf-rp-more {
         justify-self: start;
