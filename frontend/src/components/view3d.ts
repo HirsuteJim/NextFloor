@@ -73,6 +73,8 @@ import { claim, forThisScreen, playAnnouncement, showFor, subscribeAnnouncements
 import { mapCameraFor, readVacuum } from "../live/vacuum-map.ts";
 import { robotObstacles } from "../viewer/robot.ts";
 import type { RoomClimate } from "../viewer/live-climate.ts";
+import { thermostatsInPlan, type ThermostatFace } from "../live/thermostat.ts";
+import type { ThermostatText } from "../viewer/live-thermostats.ts";
 import type { DeviceMarker, LivePictureInput, NextFloorViewer, FloorStack, RobotInfo, Quality, ScreenState, SurfaceGrab, ViewerStats, WallMode } from "../viewer/viewer3d.ts";
 
 /** Which HTML markers are shown: none, only what has no 3D object or shows a value, or all. */
@@ -1256,6 +1258,7 @@ export class NfView3d extends LitElement {
     v.setLiveScreens(this.dimmed ? [] : liveScreens(hass, seen, this.furnitureLinks));
     v.setPictures(this.framePictures(hass, b));
     v.setLaundry(this.dimmed ? [] : laundryInPlan(hass, seen, this.furnitureLinks));
+    v.setThermostats(this.dimmed ? [] : thermostatsInPlan(hass, b, this.furnitureLinks).map(({ face, ...at }) => ({ ...at, text: this.thermostatText(hass, face) })));
     // lawn sprinklers that water now (at night on the wall tablet effects rest)
     v.setLiveWater(this.dimmed ? [] : liveSprays(hass, seen, this.furnitureLinks));
     const persons = SHOW_PRESENCE ? personsInRooms(hass, b) : [];
@@ -1419,6 +1422,19 @@ export class NfView3d extends LitElement {
         if (entity && st && shinesAsLamp(st)) lights.set(f.id, { entity, shine: lightGlow(st) });
       }
     return lights;
+  }
+
+  /** A thermostat's readings as they are written on its display, in Home Assistant's own unit. */
+  private thermostatText(hass: HomeAssistant, face: ThermostatFace): ThermostatText {
+    const deg = (v: number) => `${formatNumber(hass, v, 1)}°`;
+    return {
+      now: face.now === null ? "--" : deg(face.now),
+      humidity: face.humidity === null ? "" : `${formatNumber(hass, face.humidity, 0)} %`,
+      targets: face.targets.map((x) => ({ text: deg(x.value), tone: x.tone })),
+      word: face.word === "other" ? (face.mode ?? "") : translate(hass, `thermostat_${face.word}`),
+      tone: face.tone,
+      running: face.running,
+    };
   }
 
   /**

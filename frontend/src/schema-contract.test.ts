@@ -67,6 +67,7 @@ function plans() {
   base.settings.room_markers = true;
   ground.rooms[0].climate_card = false;
   base.settings.true_lamps = true;
+  base.settings.thermostat_display = true;
   base.settings.roof_color = "#8a3b2a";
   const door = ground.openings.find((o) => o.type === "door");
   if (door) door.color = "#7a5c3e";

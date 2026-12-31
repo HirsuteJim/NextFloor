@@ -30,11 +30,15 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Own 3D models with lamps** show the true colour and brightness of their bulbs: a glass or shade whose material name starts with `Lamp` shines like the lamp you placed in it, or like the light the model is linked to. One glass with two lamps shows both colours, and a tap on it switches the nearer one.
 - **Lamps as bright as their bulbs** (*Settings*, off by default): lamp shades follow the brightness that was set, from almost dark at 1 % to full, instead of only its upper half.
+### Added
+
+- **Readings on the display of a wall thermostat** (*Settings*, off by default): the temperature, the humidity, the target and what it does right now, with an orange ring while it heats and a blue one while it cools. Works on the wall thermostat of the smart home pack, and on an own 3D model with a part called `Screen`.
 
 ### Fixed
 
 - **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey, and white and pale lamps took the neutral tone of the look (brown in warm evening).
 - **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving a finger no longer dims the light or moves the view until the holding finger lifts. A hold that opens nothing leaves the view free to drag. Pressing with the right or middle button, Shift or Ctrl no longer counts as a long press, in the view and on the round markers.
+- **Wall thermostat near a TV or speaker:** its display no longer shows the film or song playing beside it.
 
 ## [0.39.13] - 2026-12-31
 

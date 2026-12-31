@@ -67,6 +67,7 @@ const SHARED_SETTINGS = [
   "wall_climate",
   "room_markers",
   "true_lamps",
+  "thermostat_display",
   "lock_plan",
   "rooms_as_drawn",
   "start_view",
