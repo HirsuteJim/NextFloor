@@ -146,9 +146,9 @@ export const STAGE: Record<Exclude<Theme, "own">, { night: [number[], number[]];
 };
 
 /**
- * How the editor's 3D view and the panel show the house before anything is picked there. With plain wall colours on, the walls are
+ * How the editor's 3D view and the panel show the house before anything is picked there. With plain or softly lit walls, the walls are
  * painted to be looked at: solid and in the realistic look, as on the dashboard, not as neon glass.
  */
-export function editorLook(settings: { plain_walls?: boolean } | null | undefined, houseTool = false): { theme: Theme; solid: boolean; walls: "auto" | "cut" } {
-  return settings?.plain_walls && !houseTool ? { theme: "real", solid: true, walls: "auto" } : { theme: "neon", solid: false, walls: "cut" };
+export function editorLook(settings: { plain_walls?: boolean; soft_wall_light?: boolean } | null | undefined, houseTool = false): { theme: Theme; solid: boolean; walls: "auto" | "cut" } {
+  return (settings?.plain_walls || settings?.soft_wall_light) && !houseTool ? { theme: "real", solid: true, walls: "auto" } : { theme: "neon", solid: false, walls: "cut" };
 }

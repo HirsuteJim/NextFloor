@@ -16,6 +16,8 @@ export interface LightSurface {
   normal: Float32Array;
   /** The room index of each vertex. */
   room: Int16Array;
+  /** How much of the lamp light each vertex takes (1 = all). */
+  share: Float32Array;
   /** The fold value of each vertex (see build.ts), so light on walls follows the cut and glass walls. */
   fold: Float32Array;
   /** Doors between two rooms: light leaks through them. */
@@ -25,6 +27,8 @@ export interface LightSurface {
 /** Floor quads lie this high above the floor, wall quads this far in front of the wall face. */
 const FLOOR_LIFT = 0.012;
 const FACE_GAP = 0.012;
+/** What painted walls take of the lamp light with `soft_wall_light`. */
+const SOFT_SHARE = 0.25;
 
 /** Collects quads (two triangles each) with their attributes. */
 function quadCollector() {
@@ -32,16 +36,18 @@ function quadCollector() {
   const normal: number[] = [];
   const room: number[] = [];
   const fold: number[] = [];
+  const shares: number[] = [];
   return {
-    add(a: number[], b: number[], c: number[], d: number[], n: number[], roomIndex: number, foldValue: number) {
+    add(a: number[], b: number[], c: number[], d: number[], n: number[], roomIndex: number, foldValue: number, share = 1) {
       for (const v of [a, b, c, a, c, d]) {
         pos.push(v[0], v[1], v[2]);
         normal.push(n[0], n[1], n[2]);
         room.push(roomIndex);
         fold.push(foldValue);
+        shares.push(share);
       }
     },
-    finish: (doors: LightSurface["doors"]): LightSurface => ({ pos: new Float32Array(pos), normal: new Float32Array(normal), room: Int16Array.from(room), fold: new Float32Array(fold), doors }),
+    finish: (doors: LightSurface["doors"]): LightSurface => ({ pos: new Float32Array(pos), normal: new Float32Array(normal), room: Int16Array.from(room), share: new Float32Array(shares), fold: new Float32Array(fold), doors }),
   };
 }
 
@@ -96,7 +102,8 @@ function gridCells(points: Vec2[], cell: number, isOff: (cx: number, cz: number)
 
 /**
  * Builds the light surface of a floor: a grid of `cell` metres on every room floor, and strips on the room side of every
- * wall face, split at the cut height and left out where doors and windows are. The walls inside the `plain` rooms stay unlit.
+ * wall face, split at the cut height and left out where doors and windows are. The walls inside the `plain` rooms stay unlit, those
+ * in the `soft` rooms take only a part of the light.
  */
 export function buildLightSurface(
   floor: Floor,
@@ -107,6 +114,7 @@ export function buildLightSurface(
   holes: Vec2[][] = [],
   roofUnder?: (x: number, z: number) => number | null,
   plain?: ReadonlySet<string>,
+  soft?: ReadonlySet<string>,
 ): LightSurface {
   const quads = quadCollector();
   const flatQuad = (a: number, b: number, y: number, roomIndex: number) => quads.add([a, y, b], [a, y, b + cell], [a + cell, y, b + cell], [a + cell, y, b], [0, 1, 0], roomIndex, -1);
@@ -152,6 +160,7 @@ export function buildLightSurface(
       // the outer face of an exterior wall belongs to the outside zone (facade lighting)
       const ri = roomId ? floor.rooms.findIndex((r) => r.id === roomId) : wall.exterior ? outside : -1;
       if (ri < 0 || (roomId && plain?.has(roomId))) continue;
+      const share = roomId && soft?.has(roomId) ? SOFT_SHARE : 1;
       // Each side begins at its own room level, so a lamp does not light the wall below a raised floor.
       let bottom = roomOffset(floor.rooms[ri]) + 0.02;
       // When the cut is almost at the room floor, skip the sliver below it rather than merging it into the upper quads.
@@ -203,7 +212,7 @@ export function buildLightSurface(
               if (gapA < 0) a = d = tip;
               else b = c = tip;
             }
-            quads.add(a, b, c, d, [normal[0], 0, normal[1]], ri, y0 >= cut - 1e-6 ? bucket : LOWER_OFFSET + bucket);
+            quads.add(a, b, c, d, [normal[0], 0, normal[1]], ri, y0 >= cut - 1e-6 ? bucket : LOWER_OFFSET + bucket, share);
           }
         }
       }

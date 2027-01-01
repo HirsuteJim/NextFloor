@@ -51,12 +51,14 @@ export interface WallMaterial {
   paint?: WallPaint;
   /** Plain wall colours: the paint travels in full, not in 5 bits per channel. */
   full?: boolean;
+  /** No dark strip along the floor (plain or softly lit walls). */
+  clean?: boolean;
 }
 
 const matIndex = (name: string | null | undefined, fallback = 0): number => (name && name in WALL_MATERIAL_INDEX ? WALL_MATERIAL_INDEX[name] : fallback);
 
 export function wallMaterialOf(
-  settings: Pick<BuildingSettings, "wall_material_outside" | "wall_material_inside" | "wall_paint_outside" | "wall_paint_inside" | "plain_walls">,
+  settings: Pick<BuildingSettings, "wall_material_outside" | "wall_material_inside" | "wall_paint_outside" | "wall_paint_inside" | "plain_walls" | "soft_wall_light">,
   floor: { rooms: readonly { points: Vec2[]; wall_material?: string | null; wall_paint?: string | null }[]; wall_material_outside?: string | null; wall_paint_outside?: string | null },
 ): WallMaterial {
   // only paint somebody set counts (the defaults are not paint): a building nobody painted keeps the look's own plaster
@@ -72,6 +74,7 @@ export function wallMaterialOf(
     rooms: floor.rooms.filter((r) => r.wall_material && r.points.length >= 3).map((r) => ({ points: r.points, index: matIndex(r.wall_material, 0) })),
     paint: paint.outside >= 0 || paint.inside >= 0 || paint.rooms.length ? paint : undefined,
     full: settings.plain_walls || undefined,
+    clean: settings.plain_walls || settings.soft_wall_light || undefined,
   };
 }
 
@@ -121,7 +124,7 @@ export function paintOfSide(poly: Vec2[], a: Vec2, b: Vec2, paint: WallPaint, ro
   return paintAt(sideTarget(poly, a, b), paint, rooms);
 }
 
-/** The rooms whose walls are painted plaster: the ones that show their bare paint with plain wall colours. */
+/** The rooms whose walls are painted plaster: the ones that `plain_walls` and `soft_wall_light` are about. */
 export function plainRooms(
   settings: Pick<BuildingSettings, "wall_material_inside" | "wall_paint_inside">,
   rooms: readonly { id: string; wall_material?: string | null; wall_paint?: string | null }[],

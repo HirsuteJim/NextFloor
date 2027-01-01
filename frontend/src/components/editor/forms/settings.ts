@@ -148,11 +148,12 @@ export function renderSettings(host: EditorHost, actions: SettingsActions): Temp
       </label>
       ${hint(t("announce_phrases_hint"), "nf-wide")}
       ${checkField(host, t("sun_patches"), s.sun_patches !== false, (on) => set({ sun_patches: on }), { title: t("sun_patches_hint") })}
-      ${checkField(host, t("plain_walls"), s.plain_walls === true, (on) => set({ plain_walls: on || undefined }), { title: t("plain_walls_hint") })}
       ${checkField(host, t("wall_climate"), s.wall_climate === true, (on) => set({ wall_climate: on || undefined }), { title: t("wall_climate_hint") })}
       ${checkField(host, t("room_markers"), s.room_markers === true, (on) => set({ room_markers: on || undefined }), { title: t("room_markers_hint") })}
       ${checkField(host, t("true_lamps"), s.true_lamps === true, (on) => set({ true_lamps: on || undefined }), { title: t("true_lamps_hint") })}
       ${checkField(host, t("thermostat_display"), s.thermostat_display === true, (on) => set({ thermostat_display: on || undefined }), { title: t("thermostat_display_hint") })}
+      ${selectField(host, t("painted_walls"), s.plain_walls ? "plain" : s.soft_wall_light ? "soft" : "", [["", t("painted_walls_real")], ["soft", t("painted_walls_soft")], ["plain", t("painted_walls_plain")]], (v) => set({ plain_walls: v === "plain" || undefined, soft_wall_light: v === "soft" || undefined }))}
+      ${hint(t("painted_walls_hint"), "nf-wide")}
       ${checkField(host, t("sun_arc"), s.sun_arc === true, (on) => set({ sun_arc: on }), { title: t("sun_arc_hint") })}
       ${backdropFields(host, s.backdrop ?? null, (backdrop) => set({ backdrop }))}
     </div>

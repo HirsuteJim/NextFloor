@@ -1232,6 +1232,8 @@ SETTINGS_SCHEMA = vol.Schema(
         vol.Optional("true_lamps"): bool,
         # readings on the display of a wall thermostat; no default, so plans stay as stored
         vol.Optional("thermostat_display"): bool,
+        # painted walls keep their plaster and take only a hint of the lamp light (plain_walls wins)
+        vol.Optional("soft_wall_light"): bool,
         # the sun's arc and a compass ring around the plot
         vol.Optional("sun_arc", default=False): bool,
         # dashboard card options set up once, by name (a card says `template: name`)

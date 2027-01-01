@@ -91,6 +91,7 @@
    "room_markers": true,
    "true_lamps": true,
    "thermostat_display": true,
+   "soft_wall_light": true,
    "roof_color": "#8a3b2a",
    "own_look": {
     "dark": "#3b2a1e",

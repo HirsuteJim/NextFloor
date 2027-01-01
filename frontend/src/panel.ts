@@ -163,7 +163,7 @@ export class NextFloorPanel extends LitElement {
     }
     // a floor that no longer exists (the plan was edited elsewhere) closes
     const building = this.data.building;
-    const plain = building?.settings.plain_walls === true;
+    const plain = !!(building?.settings.plain_walls || building?.settings.soft_wall_light);
     if (building && plain !== this.plainHouse) {
       this.plainHouse = plain;
       this._prefs = { ...this._prefs, ...this.store.houseDefaults(building.settings) };

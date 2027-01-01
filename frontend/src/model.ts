@@ -915,6 +915,8 @@ export interface BuildingSettings {
   true_lamps?: boolean;
   /** Wall thermostats show temperature, humidity and target on their display (default off). */
   thermostat_display?: boolean;
+  /** Painted walls keep their plaster and take only a hint of the lamp light; no dark strip along the floor either (default off, `plain_walls` wins). */
+  soft_wall_light?: boolean;
   /** The sun's path of today as an arc over the plot, with a compass ring (default off). */
   sun_arc?: boolean;
   /** Dashboard card options set up once in the editor, by name; a card with `template: name` uses them. */

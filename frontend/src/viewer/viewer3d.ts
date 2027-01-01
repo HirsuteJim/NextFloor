@@ -1952,8 +1952,8 @@ export class NextFloorViewer {
   private buildLightSurface(fv: FloorView): void {
     const cell = this.lowQuality ? 0.5 : 0.25;
     const settings = this.building?.settings;
-    const plain = settings?.plain_walls ? plainRooms(settings, fv.floor.rooms) : undefined;
-    const surface = buildLightSurface(fv.floor, fv.geo.walls2d, fv.geo.wallBuckets, fv.geo.openings, cell, fv.geo.holes, fv.geo.roofUnder, plain);
+    const painted = settings?.plain_walls || settings?.soft_wall_light ? plainRooms(settings, fv.floor.rooms) : undefined;
+    const surface = buildLightSurface(fv.floor, fv.geo.walls2d, fv.geo.wallBuckets, fv.geo.openings, cell, fv.geo.holes, fv.geo.roofUnder, ...(settings?.plain_walls ? [painted] : [undefined, painted]));
     // rooms joined by "no wall" form one zone: a lamp lights the open neighbour as if it stood in the same room
     const zones = lightZonesOf(fv.floor, fv.geo.openRooms);
     fv.lightZones = zones.some((z, i) => z !== i) ? zones : null;

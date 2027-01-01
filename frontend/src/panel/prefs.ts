@@ -177,8 +177,8 @@ export class PrefStore {
     return prefs as unknown as DevicePrefs;
   }
 
-  /** What a house with plain wall colours changes in the defaults: only what was never picked on this device (see `editorLook`). */
-  houseDefaults(settings: { plain_walls?: boolean } | null | undefined): Pick<DevicePrefs, "theme" | "solidWalls"> {
+  /** What a house with plain or softly lit walls changes in the defaults: only what was never picked on this device (see `editorLook`). */
+  houseDefaults(settings: { plain_walls?: boolean; soft_wall_light?: boolean } | null | undefined): Pick<DevicePrefs, "theme" | "solidWalls"> {
     const look = editorLook(settings);
     const now = this.load();
     return { theme: this.raw(CODECS.theme.name) === null ? look.theme : now.theme, solidWalls: this.raw(CODECS.solidWalls.name) === null ? look.solid : now.solidWalls };

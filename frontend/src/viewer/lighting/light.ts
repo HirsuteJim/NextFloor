@@ -95,7 +95,7 @@ export function lightColors(surface: LightSurface, sources: LightSource[], stren
     const curved = { ...lamp, color: lamp.color.map((v) => v ** 1.5) as [number, number, number] };
     lampsByRoom.set(lamp.room, [...(lampsByRoom.get(lamp.room) ?? []), curved]);
   }
-  const { pos, normal, room } = surface;
+  const { pos, normal, room, share } = surface;
   const colors = new Float32Array(pos.length);
   for (let v = 0; v < room.length; v++) {
     const lamps = lampsByRoom.get(room[v]);
@@ -107,7 +107,7 @@ export function lightColors(surface: LightSurface, sources: LightSource[], stren
       for (let c = 0; c < 3; c++) sum[c] += lamp.color[c] * k;
     }
     // soft saturation: several lamps add up without clipping to flat white
-    for (let c = 0; c < 3; c++) colors[i + c] = 1 - Math.exp(-sum[c] * strength * 1.6);
+    for (let c = 0; c < 3; c++) colors[i + c] = (1 - Math.exp(-sum[c] * strength * 1.6)) * share[v];
   }
   return colors;
 }

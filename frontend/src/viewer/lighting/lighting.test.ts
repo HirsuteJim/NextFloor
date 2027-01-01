@@ -206,6 +206,26 @@ test("plain walls: the lamps light the floor and the outside of the house, not t
   assert.deepEqual(rooms(lit("a"), true), new Set([1, 2]), "a room that is not plain keeps its lamp light");
 });
 
+test("softly lit walls: painted walls inside take a quarter of the lamp light, the floor and the other rooms all of it", () => {
+  const floor = { ...newFloor("f", "F", 0), rooms: [room("a", 0, 0, 4, 3), room("b", 4, 0, 8, 3)] };
+  const geometry = buildFloorGeometry(floor, 0.3, 0.1);
+  const lit = (...soft: string[]) => buildLightSurface(floor, geometry.walls2d, geometry.wallBuckets, geometry.openings, 0.5, [], undefined, undefined, new Set(soft));
+  const lamp = (x: number, index: number): LightSource => ({ x, y: 2.2, z: 1.5, color: [0, 1, 1], level: 1, kind: "ceiling", room: index });
+  const full = lit();
+  const soft = lit("a");
+  assert.deepEqual(soft.pos, full.pos, "the lit faces stay the same");
+  const before = lightColors(full, [lamp(2, 0), lamp(6, 1)]);
+  const after = lightColors(soft, [lamp(2, 0), lamp(6, 1)]);
+  let walls = 0;
+  for (let v = 0; v < full.room.length; v++) {
+    const wall = full.normal[v * 3 + 1] === 0;
+    const share = wall && full.room[v] === 0 ? 0.25 : 1;
+    if (share < 1 && before[v * 3 + 1] > 0) walls++;
+    assert.ok(Math.abs(after[v * 3 + 1] - before[v * 3 + 1] * share) < 1e-6);
+  }
+  assert.ok(walls > 0);
+});
+
 test("plain walls: the dark strip along the walls goes, the contact shadow under the furniture stays", () => {
   const empty = { ...newFloor("f", "F", 0), rooms: [room("a", 0, 0, 4, 3)] };
   const furnished = { ...empty, furniture: [{ id: "s", type: "sofa", x: 2, y: 1.5, w: 2, d: 0.9, h: 0.8, rotation: 0 }] } as unknown as Floor;
@@ -213,6 +233,8 @@ test("plain walls: the dark strip along the walls goes, the contact shadow under
   const strips = shadows(empty, false);
   assert.ok(strips > 0);
   assert.equal(shadows(empty, true), 0);
+  const soft = buildFloorGeometry(empty, 0.3, 0.1, [], [], undefined, undefined, false, wallMaterialOf({ wall_paint_inside: "#aabbcc", soft_wall_light: true }, empty)).shadow;
+  assert.equal(soft.getAttribute("position")?.count ?? 0, 0, "softly lit walls: no strip either");
   assert.ok(shadows(furnished, true) > 0);
   assert.equal(shadows(furnished, true), shadows(furnished, false) - strips);
 });
