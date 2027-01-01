@@ -7,7 +7,7 @@ import { translate, type I18nKey } from "../i18n.ts";
 import { openMoreInfo, stateText } from "../markers.ts";
 import { tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
-import { kelvinText, pressKelvin, reported, showKelvin } from "./kelvin-output.ts";
+import { kelvinText, liveKelvin, pressKelvin, reported } from "./kelvin-output.ts";
 
 const COLORS: [number, number, number][] = [
   [255, 181, 71],
@@ -70,8 +70,8 @@ export class NfQuickMenu extends LitElement {
     return !this.confirmSwitch || confirm(this.t("confirm_switch", { name: entityName(this.hass, this.entity) }));
   }
 
-  private call(domain: string, service: string, data: Record<string, unknown> = {}): void {
-    void this.hass.callService(domain, service, { entity_id: this.entity, ...data });
+  private call(domain: string, service: string, data: Record<string, unknown> = {}): Promise<unknown> {
+    return this.hass.callService(domain, service, { entity_id: this.entity, ...data });
   }
 
   private close(): void {
@@ -154,8 +154,7 @@ export class NfQuickMenu extends LitElement {
                   .value=${reported(String(kNow))}
                   aria-label=${this.t("color_temp")}
                   @pointerdown=${pressKelvin}
-                  @input=${showKelvin}
-                  @change=${(e: Event) => this.call("light", "turn_on", { color_temp_kelvin: Number((e.target as HTMLInputElement).value) })}
+                  @input=${(e: Event) => liveKelvin(e, (color_temp_kelvin) => this.call("light", "turn_on", { color_temp_kelvin }))}
                   /><output class="qm-kelvin" .value=${reported(kelvinText(st.attributes.color_temp_kelvin))}></output>`
               : nothing}
           </div>`
