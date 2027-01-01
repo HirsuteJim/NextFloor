@@ -22,7 +22,7 @@ import { allOffPlan, type ServiceCall } from "../live/all-off.ts";
 import { airingNeed, comfortScore, isSummer, mouldRisk } from "../live/room-climate.ts";
 import { loadHistory } from "../live/time-travel.ts";
 import { curvePath, temperatureCurve } from "../live/day-curves.ts";
-import { kelvinText, pressKelvin, reported, showKelvin } from "./kelvin-output.ts";
+import { kelvinText, liveKelvin, pressKelvin, reported } from "./kelvin-output.ts";
 import { controls, tokens } from "../styles.ts";
 import { browserStore } from "./editor/fold-memory.ts";
 import { dropIndex, groupLights, loadLightFolds, loadLightOrder, loadOpenGroups, mergeOrder, moveEntry, orderKey, orderLights, saveLightFolds, saveLightOrder, saveOpenGroups, type LightOrders } from "./light-rows.ts";
@@ -392,8 +392,8 @@ export class NfRoomPanel extends LitElement {
     return translate(this.hass, key, vars);
   }
 
-  private call(domain: string, service: string, data: Record<string, unknown>): void {
-    void this.hass.callService(domain, service, data);
+  private call(domain: string, service: string, data: Record<string, unknown>): Promise<unknown> {
+    return this.hass.callService(domain, service, data);
   }
 
   /** "Clean": runs the script or presses the button that sends the robot vacuum to this room. */
@@ -866,8 +866,7 @@ export class NfRoomPanel extends LitElement {
               step="50"
               .value=${reported(String((a.color_temp_kelvin as number | undefined) ?? (kMin + kMax) / 2))}
               @pointerdown=${pressKelvin}
-              @input=${showKelvin}
-              @change=${(e: Event) => this.call("light", "turn_on", { entity_id: id, color_temp_kelvin: Number((e.target as HTMLInputElement).value) })}
+              @input=${(e: Event) => liveKelvin(e, (color_temp_kelvin) => this.call("light", "turn_on", { entity_id: id, color_temp_kelvin }))}
             />
             <output .value=${reported(kelvinText(a.color_temp_kelvin))}></output
           ></label>`
