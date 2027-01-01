@@ -1,17 +1,18 @@
 // What the 3D view reads from Home Assistant each time something changed: the state of roof windows, which screens show what,
 // which sprinklers water, and where the sun is.
 
-import { entityName, hasScreen, isActive, isUnavailable, openingState, type FurnitureLinks } from "../../devices.ts";
+import { entityName, fromCelsius, hasScreen, isActive, isUnavailable, openingState, roomClimateValue, tempUnit, type FurnitureLinks } from "../../devices.ts";
 import { readPower } from "../../energy.ts";
 import { DRYER_NAME } from "../../entities/furniture-links.ts";
 import { furnitureName } from "../../furniture-names.ts";
 import { appColor, isLive, mediaNow, showsSomething, type MediaNow } from "../../live/media.ts";
 import { gameNow, gameOnScreen, screenDeviceOn } from "../../live/screen-sources.ts";
-import type { Building, Floor, Furniture } from "../../model.ts";
+import { formatNumber, formatPercent, translate } from "../../i18n.ts";
+import { airingNeed, mouldRisk } from "../../live/room-climate.ts";
+import type { Building, Floor, Furniture, Room } from "../../model.ts";
 import type { HomeAssistant } from "../../types.ts";
 import { isClimateFurniture, mountBase } from "../../packs.ts";
 import type { LiveScreenInput } from "../../viewer/viewer3d.ts";
-import { translate } from "../../i18n.ts";
 import type { LaundryInput } from "../../viewer/live-laundry.ts";
 import type { SpraySpot } from "../../viewer/live-water.ts";
 import type { PlanPoint } from "../../viewer/live-energy.ts";
@@ -165,4 +166,15 @@ export function laundryInPlan(hass: HomeAssistant, building: Building, links: Re
     }
   }
   return out;
+}
+
+/** The values at a room's name (the "values" heat mode), and those of them that its wall card does not tell. */
+export function roomReadings(hass: HomeAssistant, floor: Floor, room: Room): { all: string; besideCard: string } {
+  const t = roomClimateValue(hass, floor, room, "temperature");
+  const h = roomClimateValue(hass, floor, room, "humidity");
+  const c = roomClimateValue(hass, floor, room, "co2");
+  const need = airingNeed(c, h, mouldRisk(t, h));
+  const rest = [c !== null ? `${formatNumber(hass, c, 0)} ppm` : null, need ? `💨 ${translate(hass, `air_${need}`)}` : null];
+  const line = (parts: (string | null)[]) => parts.filter((x) => x).join(" · ");
+  return { all: line([t !== null ? `${formatNumber(hass, fromCelsius(hass, t), 1)} ${tempUnit(hass)}` : null, h !== null ? formatPercent(hass, h) : null, ...rest]), besideCard: line(rest) };
 }

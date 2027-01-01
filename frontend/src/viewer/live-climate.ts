@@ -5,6 +5,7 @@
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, type Scene } from "three";
 import type { FloorLift } from "./live-energy.ts";
 import { pickSpot, spotScore, type Obstacles, type WallSpot } from "./wall-spots.ts";
+import { DROP, drop } from "./water-drop.ts";
 
 export interface RoomClimate {
   /** The room's name above the values ("": none). */
