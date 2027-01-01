@@ -6,7 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
-- **The light follows the colour temperature slider**: in the room panel and the quick menu the light changes while you move the slider, not only when you let go. At most about three values a second go out, one after the other, so Zigbee and Wi-Fi bulbs keep up, and the last one is always sent.
+- **The light follows its sliders**: in the room panel and the quick menu the brightness and the colour temperature change while you move the slider, not only when you let go. At most about three values a second go out, one after the other, so Zigbee and Wi-Fi bulbs keep up, and the last one is always sent.
 - **Kelvin beside the colour temperature slider**: the room panel and the quick menu of a light show the colour temperature as a number, and it follows the slider while you move it. After the move slider and number show what the light reports.
 - **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
 

@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { noChange } from "lit";
 import { type PartInfo, PartType, type PropertyPart } from "lit/directive.js";
-import { kelvinText, liveKelvin, pressKelvin, ReportedDirective } from "./kelvin-output.ts";
+import { kelvinText, liveBrightness, liveKelvin, pressSlider, ReportedDirective } from "./kelvin-output.ts";
 
 mock.timers.enable({ apis: ["setTimeout", "Date"], now: 1_000_000 });
 const page = new EventTarget();
@@ -28,7 +28,7 @@ function control(kelvin: number, answer: number | null = 0) {
       if (answer != null) setTimeout(resolve, answer);
     });
   };
-  slider.addEventListener("pointerdown", (e) => pressKelvin(e as PointerEvent));
+  slider.addEventListener("pointerdown", (e) => pressSlider(e as PointerEvent));
   slider.addEventListener("input", (e) => liveKelvin(e, send));
   const parts = [slider, output].map((element) => {
     const part = { type: PartType.PROPERTY, element, name: "value" };
@@ -145,4 +145,35 @@ test("a call that fails does not stop the values after it", async () => {
   slider.dispatchEvent(new Event("change"));
   await pass(1500);
   assert.deepEqual(sent, [3000, 3500]);
+});
+
+test("the brightness follows its slider too; a report on the way does not pull it back", async () => {
+  const sent: number[] = [];
+  const slider = Object.assign(new EventTarget(), { value: "20", previousElementSibling: null, nextElementSibling: null });
+  slider.addEventListener("pointerdown", (e) => pressSlider(e as PointerEvent));
+  slider.addEventListener("input", (e) => liveBrightness(e, (pct) => (sent.push(pct), Promise.resolve())));
+  const part = { type: PartType.PROPERTY, element: slider, name: "value" };
+  const directive = new ReportedDirective(part as unknown as PartInfo);
+  const report = (pct: number) => {
+    const result = directive.update(part as unknown as PropertyPart, [String(pct)]);
+    if (result !== noChange) slider.value = result as string;
+  };
+  slider.dispatchEvent(Object.assign(new Event("pointerdown"), { pointerId: 1, isPrimary: true }));
+  for (let pct = 21; pct <= 80; pct++) {
+    slider.value = String(pct);
+    slider.dispatchEvent(new Event("input"));
+    await pass(20);
+  }
+  report(50);
+  assert.equal(slider.value, "80");
+  page.dispatchEvent(Object.assign(new Event("pointerup"), { pointerId: 1 }));
+  slider.dispatchEvent(new Event("change"));
+  await pass(400);
+  report(80);
+  await pass(1500);
+  assert.equal(sent[0], 21);
+  assert.equal(sent.at(-1), 80);
+  assert.ok(sent.length <= 6, String(sent));
+  report(35);
+  assert.equal(slider.value, "35", "once the move is over, a change from elsewhere is shown");
 });
