@@ -102,7 +102,7 @@ import { SoundLayer, type SoundSpot } from "./live-sound.ts";
 import { AirLayer } from "./live-air.ts";
 import type { AirSpot } from "../live/air.ts";
 import { WaterLayer, type SpraySpot } from "./live-water.ts";
-import { disposeLampParts, drawn, lightModel, shadeLevel, tappedLamp, type ModelLamp, type Shine } from "./model-lamps.ts";
+import { disposeLampParts, drawn, flameLevel, lightModel, shadeLevel, tappedLamp, type ModelLamp, type Shine } from "./model-lamps.ts";
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import type { HomeAssistant } from "../types.ts";
 import { LaundryLayer, readLaundry, type LaundryInput, type LaundryMachine } from "./live-laundry.ts";
@@ -1572,7 +1572,9 @@ export class NextFloorViewer {
         });
       for (const { group, furnitureId } of placed) {
         const own = this.modelLights.get(furnitureId);
-        const hasLamps = lightModel(group, lamps, own ? { entity: own.entity, at: [base.x + group.position.x, base.y + group.position.y, base.z + group.position.z], shine: animateGlow(own.shine, own.effect, this.effectTime) } : null);
+        let shine = own ? animateGlow(own.shine, own.effect, this.effectTime) : null;
+        if (shine && own?.shine && own.effect === "flicker") shine = { ...shine, level: flameLevel(own.shine.level, shine.level) };
+        const hasLamps = lightModel(group, lamps, own ? { entity: own.entity, at: [base.x + group.position.x, base.y + group.position.y, base.z + group.position.z], shine } : null);
         if (hasLamps) group.visible = !this.lowered || group.position.y <= fv.floor.cut_height;
       }
     }
@@ -1580,7 +1582,8 @@ export class NextFloorViewer {
 
   /** A bulb's own brightness, without the factor that only makes its glow in the room stronger or weaker. */
   private trueLevel(d: DeviceMarker, level: number): number {
-    return Math.min(1, d.glow && d.bright ? (level * d.bright) / d.glow.level : level);
+    const bright = (l: number) => Math.min(1, d.glow && d.bright ? (l * d.bright) / d.glow.level : l);
+    return d.effect === "flicker" && d.glow ? flameLevel(bright(d.glow.level), bright(level)) : bright(level);
   }
 
   /** The room name, with a line of values below it when there is one. */
