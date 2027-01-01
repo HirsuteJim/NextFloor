@@ -7,8 +7,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
+- **Your own light presets**: choose the buttons below a light in the room panel yourself (Settings, *Favourites*, *Light presets*): colours, colour temperatures in kelvin and effects. A light only shows the ones it can do, and a tone just outside its range becomes the limit itself. Effects are picked from a menu grouped by the lights that have them. Without a list of your own, the six built-in colours stay.
 - **Kelvin beside the colour temperature slider**: the room panel and the quick menu of a light show the colour temperature as a number, and it follows the slider while you move it. The light still changes when you let go, and slider and number then show what the light reports.
-- **Your own light presets**: choose the buttons below a light in the room panel yourself (Settings, *Favourites*, *Light presets*): colours, colour temperatures in kelvin and effects. A light only shows the ones it can do, and a tone just outside its range becomes the limit itself. Without a list of your own, the six built-in colours stay.
 - **Plain wall colours** (Settings): in the realistic look painted walls show their colour evenly, without the plaster texture; walls that face another way are one shade darker, so corners stay visible. In every look they take no lamp light inside, and the dark strip along the floor is gone. Walls of brick, wood or tiles keep their material and their light. Off by default.
 - **The editor and the panel show plain wall colours too**: with *Plain wall colours* on, the 3D view beside the plan and the panel's own view start with solid walls in the realistic look instead of neon glass. What you pick there yourself still wins.
 - **Wall colour from a photo**: *From a photo* beside a wall colour opens a picture, and a tap on the wall in it takes exactly that colour. With *Plain wall colours* on, the realistic look shows it unchanged. The photo stays in the browser.
@@ -26,8 +26,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Changed
 
-- **Lights that play an effect look like it**: a light's effect gives it a colour and a motion in the 3D view by the effect's name, in English and German: "My Fire" flickers orange, "Ocean" is blue, "Rainbow" cycles. Many lights keep reporting the colour from before the effect, so the lamp stayed in that colour. A name that says nothing about colours shows warm white, and a plain pulse keeps the light's own colour. Effects you mapped yourself look as before.
 - **Spanish in Home Assistant** (#488): translated the Reload screens service and its card template option.
+- **Lights that play an effect look like it**: a light's effect gives it a colour and a motion in the 3D view by the effect's name, in English and German: "My Fire" flickers orange, "Ocean" is blue, "Rainbow" cycles. Many lights keep reporting the colour from before the effect, so the lamp stayed in that colour. A name that says nothing about colours shows warm white, and a plain pulse keeps the light's own colour. Effects you mapped yourself look as before.
 
 ### Fixed
 
