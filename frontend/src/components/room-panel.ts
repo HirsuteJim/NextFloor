@@ -434,7 +434,10 @@ export class NfRoomPanel extends LitElement {
   }
 
   private name(id: string): string {
-    return this.placedAs(id)?.name?.trim() || entityName(this.hass, id, this.areaName);
+    return this.placedAs(id)?.name?.trim()
+      || this.hass.entities?.[id]?.name?.trim()
+      || entityName(this.hass, id, this.areaName).trim()
+      || id;
   }
 
   private nameButton(id: string) {
