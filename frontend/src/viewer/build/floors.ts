@@ -55,6 +55,9 @@ function neighbourParts(a: Vec2, b: Vec2, own: Room, rooms: Room[]): [Vec2, Vec2
   });
 }
 
+/** An outside wall's inner face stands exactly on the room's edge: the faces under the floor lie this far behind it (m), or the two flicker. */
+const BEHIND_WALL = 0.01;
+
 export function buildFloors(floor: Floor, holes: Vec2[][]): FloorParts {
   const buffer = new GeoBuffer(true, true);
   const roomTris: FloorGeometry["roomTris"] = [];
@@ -62,10 +65,15 @@ export function buildFloors(floor: Floor, holes: Vec2[][]): FloorParts {
   const cutHoles: Vec2[][] = [];
   const slab = new Color(NEON.slab);
 
-  /** The slab's side faces along a ring, from `y0` up to `y1`. */
-  const slabSides = (ring: Vec2[], y1 = 0, y0 = y1 - SLAB) => {
-    ring.forEach((a, i) => {
-      const b = ring[(i + 1) % ring.length];
+  /** The slab's side faces along a ring, from `y0` up to `y1`; `out` moves each of them out of a counter-clockwise ring. */
+  const slabSides = (ring: Vec2[], y1 = 0, y0 = y1 - SLAB, out = 0) => {
+    ring.forEach((p, i) => {
+      const q = ring[(i + 1) % ring.length];
+      const len = Math.hypot(q[0] - p[0], q[1] - p[1]);
+      const [ux, uz] = len > 1e-6 ? [((q[0] - p[0]) / len) * out, ((q[1] - p[1]) / len) * out] : [0, 0];
+      // as much longer as it moves out, so the corners stay closed
+      const a: Vec2 = [p[0] - ux + uz, p[1] - uz - ux];
+      const b: Vec2 = [q[0] + ux + uz, q[1] + uz - ux];
       buffer.tri([a[0], y0, a[1]], [a[0], y1, a[1]], [b[0], y1, b[1]], slab);
       buffer.tri([a[0], y0, a[1]], [b[0], y1, b[1]], [b[0], y0, b[1]], slab);
     });
@@ -101,7 +109,7 @@ export function buildFloors(floor: Floor, holes: Vec2[][]): FloorParts {
       buffer.tri([a[0], y, a[1]], [c[0], y, c[1]], [b[0], y, b[1]], top, top, top, [...uv(a), ...uv(c), ...uv(b)], ALWAYS, tile);
     }
     roomTris.push({ roomId: room.id, start, end: buffer.count, color: look.color });
-    slabSides(outline, y);
+    slabSides(outline, y, y - SLAB, BEHIND_WALL);
     // the step to the floor around it, seen from both sides: along an edge it shares with another room only up to that room's
     // level (none between rooms of one level, #256), along a free edge up to the floor's level
     outline.forEach((a, i) => {
@@ -109,7 +117,7 @@ export function buildFloors(floor: Floor, holes: Vec2[][]): FloorParts {
       for (const [p, q, yn] of neighbourParts(a, b, room, floor.rooms)) {
         const [lo, hi] = yn === null ? [Math.min(0, y), Math.max(0, y)] : [y, yn];
         // a shared step belongs to the lower room, the higher one leaves it out
-        if (hi - lo > 0.005 && (yn === null || y < yn)) slabSides([p, q], hi, lo);
+        if (hi - lo > 0.005 && (yn === null || y < yn)) slabSides([p, q], hi, lo, yn === null ? BEHIND_WALL : 0);
       }
     });
     for (const hole of inside) {

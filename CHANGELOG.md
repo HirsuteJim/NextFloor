@@ -22,6 +22,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Looking into a room from outside it**: with solid walls, move the camera out of a room backwards and the wall it went through makes way, with its doors, windows and everything on your side of it. It stands again when you go back in or look past the room.
 - **Views from below**: the camera now goes down below the floor and looks up into the rooms; the floors make way for it.
+- **Sideways on a trackpad**: two fingers to the side move the view along, up and down still zoom.
 
 ### Changed
 
@@ -29,6 +30,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
+- **No more flicker on walls seen from far away**: the edge lines on the walls, panels set against them and the steps of stairwells lay in exactly the wall's plane.
+- **No blue wash over the 3D view on Apple devices**: dragging no longer marks the view as selected text.
 - **Accurate lamp colours in the realistic look**: a lit lamp now shows its true colour in the realistic, nordic, warm evening and minimal looks. Before, blue and purple were drawn off-white or grey, and white and pale lamps took the neutral tone of the look (brown in warm evening).
 - **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving a finger no longer dims the light or moves the view until the holding finger lifts. A hold that opens nothing leaves the view free to drag. Pressing with the right or middle button, Shift or Ctrl no longer counts as a long press, in the view and on the round markers.
 - **Two fingers on the 3D view stay on the page**: the Home Assistant app reads a swipe with two fingers as "page back" or "forward", so panning could switch to another dashboard tab.

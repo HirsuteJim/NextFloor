@@ -338,7 +338,8 @@ test("the step of a lowered room is drawn only towards rooms of another level (#
   };
   assert.equal(stepAt(4), 0, "same level: no face between a and b");
   assert.ok(stepAt(8) > 0, "b to the higher room c: the step");
-  assert.ok(stepAt(0) > 0, "outer edge keeps its step");
+  assert.equal(stepAt(0), 0, "not in the plane of the outside wall's inner face, where the two would flicker");
+  assert.ok(stepAt(-0.01) > 0, "outer edge keeps its step, just inside the wall");
 });
 
 test("a room nested on the same side of the line does not hide the step to the room beyond it (#256)", () => {
