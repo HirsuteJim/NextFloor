@@ -6,6 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
 - **Kelvin beside the colour temperature slider**: the room panel and the quick menu of a light show the colour temperature as a number, and it follows the slider while you move it. The light still changes when you let go, and slider and number then show what the light reports.
 - **Your own light presets**: choose the buttons below a light in the room panel yourself (Settings, *Favourites*, *Light presets*): colours, colour temperatures in kelvin and effects. A light only shows the ones it can do, and a tone just outside its range becomes the limit itself. Without a list of your own, the six built-in colours stay.
 - **Plain wall colours** (Settings): in the realistic look painted walls show their colour evenly, without the plaster texture; walls that face another way are one shade darker, so corners stay visible. In every look they take no lamp light inside, and the dark strip along the floor is gone. Walls of brick, wood or tiles keep their material and their light. Off by default.
@@ -22,10 +23,10 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 - **Looking into a room from outside it**: with solid walls, move the camera out of a room backwards and the wall it went through makes way, with its doors, windows and everything on your side of it. It stands again when you go back in or look past the room.
 - **Views from below**: the camera now goes down below the floor and looks up into the rooms; the floors make way for it.
 - **Pinch on a trackpad** zooms the 3D view in and out, in Apple's browsers and apps too, and no longer the page around it.
-- **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
 
 ### Changed
 
+- **Lights that play an effect look like it**: a light's effect gives it a colour and a motion in the 3D view by the effect's name, in English and German: "My Fire" flickers orange, "Ocean" is blue, "Rainbow" cycles. Many lights keep reporting the colour from before the effect, so the lamp stayed in that colour. A name that says nothing about colours shows warm white, and a plain pulse keeps the light's own colour. Effects you mapped yourself look as before.
 - **Spanish in Home Assistant** (#488): translated the Reload screens service and its card template option.
 
 ### Fixed

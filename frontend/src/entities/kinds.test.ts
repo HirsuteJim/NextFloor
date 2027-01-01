@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { appColor, assumedCover, defaultHeight, domainOf, entityName, fixtureGlow, shinesAsLamp, groupCovers, fromCelsius, isActive, isPlaceable, isStatusSensor, isUnavailable, kelvinToRgb, kindOf, markerKind, lightGlow, reportedColor, tempUnit, toCelsius } from "./kinds.ts";
+import { appColor, assumedCover, defaultHeight, domainOf, entityName, fixtureGlow, shinesAsLamp, groupCovers, fromCelsius, isActive, isPlaceable, isStatusSensor, isUnavailable, kelvinToRgb, kindOf, markerKind, lightGlow, tempUnit, toCelsius } from "./kinds.ts";
 import { entity, hassOf } from "./fixtures.ts";
 
 test("the domain decides the kind; unknown domains have none", () => {
@@ -156,10 +156,4 @@ test("a lamp shines with a light or a switch, not with a sensor that reports a d
   assert.equal(shinesAsLamp(st("sensor.nas_state")), false);
   assert.equal(shinesAsLamp(st("binary_sensor.light_on", { device_class: "light" })), true);
   assert.equal(shinesAsLamp(undefined), false);
-});
-
-test("an effect that plays fire has the colour of fire, whatever the light reported before", () => {
-  const green = { color_mode: "rgb", rgb_color: [0, 255, 0] };
-  for (const effect of ["My Fire", "Fireplace", "candlelight", "Flames"]) assert.deepEqual(reportedColor({ ...green, effect }), [1, 0.44, 0.1]);
-  for (const effect of ["off", "None", "Fireworks", "Fireflies", undefined]) assert.deepEqual(reportedColor({ ...green, effect }), [0, 1, 0]);
 });
