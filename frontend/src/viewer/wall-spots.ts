@@ -1,7 +1,7 @@
 // Free places on a room's walls for a small card: beside doors and windows, above low furniture, never behind a cabinet. And which of
 // them shows best from where the camera is. Pure geometry; the cards themselves are drawn in live-climate.ts.
 
-import { hiddenPart, type Cut } from "./cutaway.ts";
+import { inCut, type Cut } from "./cutaway.ts";
 import type { Wall } from "../geometry/walls.ts";
 import { roomOffset, type Floor, type Furniture, type Vec2 } from "../model.ts";
 import { mountBase } from "../packs.ts";
@@ -26,7 +26,7 @@ export interface WallSpot {
 export interface Obstacles {
   walls: { a: Vec2; b: Vec2; top: number; bucket: number }[];
   boxes: Box[];
-  /** What lies on the camera's side of this cut is left out of the picture. */
+  /** Walls that are left out of the picture now. */
   cut?: Cut | null;
 }
 
@@ -137,8 +137,7 @@ type Point = readonly [number, number, number];
 /** Whether something stands between the camera and a point. Walls whose bucket is in `open` are glass or cut down. */
 export function covered(eye: Point, p: Point, things: Obstacles, open: number): boolean {
   const [dx, dy, dz] = [p[0] - eye[0], p[1] - eye[1], p[2] - eye[2]];
-  const start = hiddenPart(things.cut, eye, p);
-  if (start === 1) return true;
+  if (inCut(things.cut, p[0], p[2])) return true;
   for (const w of things.walls) {
     if (open & (1 << w.bucket)) continue;
     const [ex, ez] = [w.b[0] - w.a[0], w.b[1] - w.a[1]];
@@ -147,12 +146,12 @@ export function covered(eye: Point, p: Point, things: Obstacles, open: number): 
     const [ox, oz] = [w.a[0] - eye[0], w.a[1] - eye[2]];
     const t = (ox * ez - oz * ex) / det;
     const u = (ox * dz - oz * dx) / det;
-    if (t > start && t < 0.99 && u >= 0 && u <= 1 && eye[1] + dy * t < w.top) return true;
+    if (t > 0 && t < 0.99 && u >= 0 && u <= 1 && eye[1] + dy * t < w.top && !inCut(things.cut, eye[0] + dx * t, eye[2] + dz * t)) return true;
   }
   return things.boxes.some((b) => {
     const turn = (x: number, z: number) => [(x - b.x) * b.cos + (z - b.z) * b.sin, (z - b.z) * b.cos - (x - b.x) * b.sin];
     const [from, to] = [turn(eye[0], eye[2]), turn(p[0], p[2])];
-    let [t0, t1] = [start, 1];
+    let [t0, t1] = [0, 1];
     for (const [s, e, lo, hi] of [[from[0], to[0], -b.w, b.w], [from[1], to[1], -b.d, b.d], [eye[1], p[1], b.y0, b.y1]]) {
       const v = e - s;
       if (Math.abs(v) < 1e-9) {

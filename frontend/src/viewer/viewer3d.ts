@@ -106,7 +106,7 @@ import { disposeLampParts, lightModel, shadeLevel, tappedLamp, type ModelLamp, t
 import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { LaundryLayer, type LaundryInput, type LaundryMachine } from "./live-laundry.ts";
 import { CARD, ClimateLayer, type CardFloor, type RoomClimate } from "./live-climate.ts";
-import { applyCut, cutFor, hiddenPart, holdRoom, type Cut, type CutRoom, type Held } from "./cutaway.ts";
+import { cutFor, cutPlanes, holdRoom, inCut, setCut, touchesCut, type Cut, type CutRoom, type Held } from "./cutaway.ts";
 import { covered, obstaclesOf, wallSpots, type Obstacles } from "./wall-spots.ts";
 import { lensPoint, CAMERA_SIZE, FINGER, fullSize, markerScale, NAME_SIZE, nameSpot, PERSON_SIZE, personSpot } from "./scene/room-markers.ts";
 import { ThermostatLayer, type LiveThermostat, type ThermostatText } from "./live-thermostats.ts";
@@ -297,9 +297,12 @@ export class NextFloorViewer {
   private notePhoto: ((photo: string) => string | null) | null = null;
   private floorId: string | null = null;
   private roomId: string | null = null;
-  /** The room the camera was last inside, and the cut that opens it while the camera looks in from outside. */
+  /** The room the camera was last inside, and the walls that make way while the camera looks in from outside. */
   private held: Held | null = null;
   private cut: Cut | null = null;
+  /** The materials that leave out the cut's walls now, and what they were chosen for. */
+  private cutMaterials: Material[] = [];
+  private cutKey = "";
   private wallMode: WallMode = "auto";
   /** Solid painted walls: no glass, every wall in its paint (see setPaintedWalls). */
   private painted = false;
@@ -361,7 +364,7 @@ export class NextFloorViewer {
   private robotLast = 0;
   private petLast = 0;
   /** Owned 3D models standing in the floors (see meshes.ts), and the light they need. */
-  private meshes: { group: Group; furnitureId: string; flat?: boolean }[] = [];
+  private meshes: { group: Group; furnitureId: string; flat?: boolean; box: Box3 }[] = [];
   private meshLight: ReturnType<typeof addMeshLighting> | null = null;
   private meshAsked = new Set<string>();
   private meshPending = 0;
@@ -1810,6 +1813,7 @@ export class NextFloorViewer {
     if (this.weatherLayer) this.buildHouseShadow();
     this.highQuality = quality === "high";
     const renderer = new WebGLRenderer({ antialias: !low, alpha: true, powerPreference: low ? "low-power" : "default" });
+    renderer.localClippingEnabled = true; // only for the walls that make way (cutaway.ts)
     // a weak tablet starts at 0.75 (measured on a Mali-T628: the first seconds in a room are fill-rate bound), not at 1
     const ratio = Math.min(window.devicePixelRatio || 1, low ? 0.75 : quality === "high" ? 2.5 : 2);
     renderer.setPixelRatio(ratio);
@@ -2342,9 +2346,10 @@ export class NextFloorViewer {
         const size = box.getSize(new Vector3());
         // a floor or a carpet of its own: it makes way like the floors when the view comes from below
         const flat = size.y < 0.12 && size.x * size.z > 1 && mountBase(fv.floor, f) < 0.1;
-        this.meshes.push({ group, furnitureId: f.id, flat });
+        this.meshes.push({ group, furnitureId: f.id, flat, box });
       }
     }
+    this.cutKey = "-"; // new models: choose again which of them reach into an open wall
     this.tintMeshes();
     // a thermostat's display sits on its model, which may have loaded only now
     if (this.thermostats?.length) this.setThermostats(this.thermostats);
@@ -3006,9 +3011,9 @@ export class NextFloorViewer {
     const ray = new Raycaster();
     ray.setFromCamera(new Vector2((x / rect.width) * 2 - 1, -(y / rect.height) * 2 + 1), this.camera);
     if (this.cut) {
-      // what the cut leaves out cannot be tapped either
-      const { origin: o, direction: d } = ray.ray;
-      ray.near = 400 * hiddenPart(this.cut, [o.x, o.y, o.z], [o.x + d.x * 400, o.y + d.y * 400, o.z + d.z * 400]);
+      // a wall that is left out cannot be tapped either
+      const [cut, all] = [this.cut, ray.intersectObjects.bind(ray)];
+      ray.intersectObjects = ((...args: Parameters<typeof all>) => all(...args).filter((h) => !inCut(cut, h.point.x, h.point.z, h.point.y))) as typeof ray.intersectObjects;
     }
     return ray;
   }
@@ -3835,10 +3840,7 @@ export class NextFloorViewer {
       }
       if (this.sunShadow.update(this.renderer, this.scene, this.root)) this.shadowAt = now;
     }
-    if (this.cut) applyCut(this.camera, this.cut);
     this.renderer.render(this.scene, this.camera);
-    // labels, taps and everything else go on with the camera's own projection
-    if (this.cut) this.camera.updateProjectionMatrix();
     this.placeLhAnchors();
     // labels are placed only when the view or something on it moved (style writes cost layout)
     if (this.viewChanged() || floorsMoving || this.labelsDirty) {
@@ -3927,8 +3929,9 @@ export class NextFloorViewer {
     this.held = holdRoom(this.held, eye, look, rooms);
     // glass and lowered walls let the view through anyway
     const whole = this.controls.walk || (this.painted && this.wallMode === "auto");
-    const inset = (this.building?.settings.rooms_as_drawn ? 0 : (this.building?.settings.wall_interior ?? 0) / 2) + 0.12;
-    this.cut = whole ? cutFor(this.held, eye, look, rooms, inset) : null;
+    const s = this.building?.settings;
+    this.cut = whole ? cutFor(this.held, eye, look, rooms, s?.rooms_as_drawn ? 0 : (s?.wall_interior ?? 0) / 2, s?.wall_exterior ?? 0) : null;
+    this.openWalls(fv);
     for (const [id, things] of this.obstacles) things.cut = id === this.floorId ? this.cut : null;
     for (const f of this.floors) {
       const below = cam.y < f.floor.elevation + f.y - 0.02;
@@ -3938,6 +3941,25 @@ export class NextFloorViewer {
       for (const model of this.meshes) if (model.flat && model.group.parent === f.group) model.group.visible = !below;
     }
     this.houseShadow.mesh.layers.set(cam.y > this.groundY ? 0 : 1);
+  }
+
+  /** The walls of the cut are left out by the materials that can show them: the floor's own, and those of models that reach into them. */
+  private openWalls(fv: FloorView | undefined): void {
+    const key = this.cut && fv ? JSON.stringify([fv.floor.id, this.cut]) : "";
+    if (key === this.cutKey) return;
+    this.cutKey = key;
+    for (const m of this.cutMaterials) setCut(m, null);
+    this.cutMaterials = [];
+    if (!this.cut || !fv) return;
+    const planes = cutPlanes(this.cut);
+    const { wall, lines, frames, glass, glassWall, blinds, garage, glassGarage } = fv.materials;
+    const found = new Set<Material>([wall, lines, frames, glass, glassWall, blinds, garage, glassGarage]);
+    for (const model of this.meshes) {
+      if (model.flat || model.group.parent !== fv.group || !touchesCut(this.cut, model.box)) continue;
+      model.group.traverse((o) => [(o as Mesh).material ?? []].flat().forEach((m) => found.add(m)));
+    }
+    this.cutMaterials = [...found];
+    for (const m of this.cutMaterials) setCut(m, planes);
   }
 
   /**
@@ -3976,7 +3998,7 @@ export class NextFloorViewer {
   /** The screen place of a point of a floor, which moves with the floor while it animates. */
   private screenPoint(point: [number, number, number], margin = 1.05): ScreenPoint {
     const spot = project(this.camera, point, this.size, margin);
-    if (this.cut && hiddenPart(this.cut, [this.camera.position.x, 0, this.camera.position.z], point) === 1) spot.off = true;
+    if (inCut(this.cut, point[0], point[2], point[1])) spot.off = true;
     return spot;
   }
 
