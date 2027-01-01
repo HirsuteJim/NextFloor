@@ -13,6 +13,30 @@ const MAX_LENGTH = 30;
 
 const area = (ring: readonly Vec2[]) => ring.reduce((sum, p, i) => sum + p[0] * ring[(i + 1) % ring.length][1] - ring[(i + 1) % ring.length][0] * p[1], 0) / 2;
 
+/** Steps in the outline smaller than this (metres) are taken out before the shadow is swept. */
+const SMALLEST_STEP = 0.02;
+
+/**
+ * The outline without steps of a few millimetres, as rooms measured one by one have them where they meet. Swept across the ground,
+ * such a step makes slivers too thin for the union, which then lost a whole part of the shadow at some positions of the sun and let
+ * the rest fall across the rooms.
+ */
+export function smoothOutline(rings: readonly Vec2[][]): Vec2[][] {
+  return rings.map((ring) => {
+    const out = [...ring];
+    for (let i = 0; out.length > 3 && i < out.length; ) {
+      const [before, p, after] = [out[(i + out.length - 1) % out.length], out[i], out[(i + 1) % out.length]];
+      const [dx, dz] = [after[0] - before[0], after[1] - before[1]];
+      const off = Math.abs(dx * (p[1] - before[1]) - dz * (p[0] - before[0])) / (Math.hypot(dx, dz) || 1);
+      if (off < SMALLEST_STEP || Math.hypot(after[0] - p[0], after[1] - p[1]) < SMALLEST_STEP) {
+        out.splice(i, 1);
+        i = Math.max(0, i - 2);
+      } else i++;
+    }
+    return out;
+  });
+}
+
 /** The outline of the shadow on the ground: the footprint, its copy moved away from the sun, and the band between them. */
 export function shadowOutline(footprint: readonly Vec2[][], height: number, sun: SunState | null, northDegrees: number): Vec2[][] {
   if (!sun || sun.elevation <= 2 || height <= 0 || !footprint.length) return [];

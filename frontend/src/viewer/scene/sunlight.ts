@@ -1,8 +1,9 @@
-// Patches of sunlight that fall through the windows onto the floor of the room behind them. A patch is laid in small cells and only
-// the cells whose centre lies in the room are drawn, so it never crosses a wall or leaves the house.
+// Patches of sunlight that fall through the windows onto the floor of the room behind them. Each patch ends exactly where the sun's
+// rays meet a wall, so it has straight edges, never crosses a wall and never appears behind one.
 
 import { Color } from "three";
-import { pointInPolygon, type Floor } from "../../model.ts";
+import type { Floor, Vec2 } from "../../model.ts";
+import { cross, sub } from "../../geometry/vec2.ts";
 import type { FloorGeometry } from "../build.ts";
 import { DEG, GeoBuffer } from "../geo.ts";
 import type { OpeningState } from "../openings.ts";
@@ -10,8 +11,6 @@ import type { SunState } from "./types.ts";
 
 /** Longest a patch reaches into the room (metres). */
 const MAX_REACH = 7;
-const CELL_DEPTH = 0.25;
-const CELL_WIDTH = 0.3;
 /** The sun must be this many degrees above the horizon to shine in. */
 const MIN_ELEVATION = 2;
 /** Colour of the patch next to the window; the far end is 45 % of it. */
@@ -34,6 +33,54 @@ export const daylight = (elevationDegrees: number, cloud: number): number => Mat
 
 /** Whether a window faces the sun, and how directly. */
 export const facingSun = (info: OpeningInfo, toSun: readonly [number, number]): number => -info.toRoom[0] * toSun[0] + -info.toRoom[1] * toSun[1];
+
+/**
+ * The lit part of the floor behind a window as convex pieces, each point as [metres along the window, metres along the ray]. Between
+ * two corners of the room every ray ends on the same wall, so a piece per such strip, cut where its rays meet that wall, is exact.
+ */
+function litPieces(origin: Vec2, axis: Vec2, ray: Vec2, width: number, from: number, to: number, points: readonly Vec2[], windowEdge: number): Vec2[][] {
+  const across = cross(axis, ray);
+  if (Math.abs(across) < 1e-6 || to - from < 1e-3) return [];
+  // how far along its ray the ray from `s` meets the line of a wall
+  const meets = (s: number, a: Vec2, b: Vec2): number => {
+    const wall = sub(b, a);
+    return cross(sub(a, [origin[0] + axis[0] * s, origin[1] + axis[1] * s]), wall) / cross(ray, wall);
+  };
+  const corners = points.map((p) => cross(sub(p, origin), ray) / across);
+  const stops = [0, ...corners.filter((s) => s > 0 && s < width).sort((a, b) => a - b), width];
+  const pieces: Vec2[][] = [];
+  for (let i = 1; i < stops.length; i++) {
+    const [s0, s1] = [stops[i - 1], stops[i]];
+    if (s1 - s0 < 1e-4) continue;
+    const middle = (s0 + s1) / 2;
+    const entry = meets(middle, points[windowEdge], points[(windowEdge + 1) % points.length]);
+    let first: { d: number; a: Vec2; b: Vec2 } | null = null;
+    points.forEach((a, k) => {
+      const next = (k + 1) % points.length;
+      if (k === windowEdge || corners[k] < middle === corners[next] < middle) return;
+      const d = meets(middle, a, points[next]);
+      if (d > entry && (!first || d < first.d)) first = { d, a, b: points[next] };
+    });
+    if (!first) continue;
+    const { a, b } = first as { a: Vec2; b: Vec2 };
+    const wall = [meets(s0, a, b), meets(s1, a, b)];
+    const end = (s: number) => wall[0] + ((wall[1] - wall[0]) * (s - s0)) / (s1 - s0);
+    // the strip between sill and top of the window, cut along the wall
+    const strip: Vec2[] = [[s0, from], [s1, from], [s1, to], [s0, to]];
+    const piece: Vec2[] = [];
+    strip.forEach((p, k) => {
+      const q = strip[(k + 1) % 4];
+      const [inP, inQ] = [end(p[0]) - p[1], end(q[0]) - q[1]];
+      if (inP >= 0) piece.push(p);
+      if (inP >= 0 !== inQ >= 0) {
+        const t = inP / (inP - inQ);
+        piece.push([p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t]);
+      }
+    });
+    if (piece.length >= 3) pieces.push(piece);
+  }
+  return pieces;
+}
 
 export interface SunInputs {
   floor: Floor;
@@ -60,32 +107,18 @@ export function sunlightPatches({ floor, openings, states, sun, northDegrees, cl
     if (top - info.sill < 0.05) continue;
     const room = floor.rooms.find((r) => r.id === info.opening.room_id);
     if (!room || room.points.length < 3) continue;
-    // where a point of the window (along it at `along`, at height `y`) lands on the floor
-    const landing = (along: number, y: number): [number, number, number] => {
-      const d = Math.min(MAX_REACH, y * reach);
-      return [
-        info.start[0] + info.axis[0] * along + info.toRoom[0] * info.faceRoom - toSun[0] * d,
-        0.02,
-        info.start[1] + info.axis[1] * along + info.toRoom[1] * info.faceRoom - toSun[1] * d,
-      ];
-    };
+    const [origin, ray]: [Vec2, Vec2] = [
+      [info.start[0] + info.toRoom[0] * info.faceRoom, info.start[1] + info.toRoom[1] * info.faceRoom],
+      [-toSun[0], -toSun[1]],
+    ];
     const strength = 0.14 * day * Math.min(1, facing * 1.5);
     const near = new Color(PATCH_COLOUR[0] * strength, PATCH_COLOUR[1] * strength, PATCH_COLOUR[2] * strength);
     const far = near.clone().multiplyScalar(FAR_SHARE);
-    const rows = Math.max(1, Math.ceil(Math.min(MAX_REACH, top * reach) / CELL_DEPTH));
-    const columns = Math.max(1, Math.ceil(info.width / CELL_WIDTH));
-    const height = top - info.sill;
-    for (let row = 0; row < rows; row++) {
-      const [y0, y1] = [info.sill + (height * row) / rows, info.sill + (height * (row + 1)) / rows];
-      const [colourA, colourB] = [near.clone().lerp(far, row / rows), near.clone().lerp(far, (row + 1) / rows)];
-      for (let column = 0; column < columns; column++) {
-        const [s0, s1] = [(info.width * column) / columns, (info.width * (column + 1)) / columns];
-        const middle = landing((s0 + s1) / 2, (y0 + y1) / 2);
-        if (!pointInPolygon([middle[0], middle[2]], room.points)) continue;
-        const [a, b, c, d] = [landing(s0, y0), landing(s1, y0), landing(s1, y1), landing(s0, y1)];
-        buffer.tri(a, b, c, colourA, colourA, colourB);
-        buffer.tri(a, c, d, colourA, colourB, colourB);
-      }
+    const [from, to] = [info.sill * reach, top * reach];
+    for (const piece of litPieces(origin, info.axis, ray, info.width, from, Math.min(MAX_REACH, to), room.points, info.opening.edge)) {
+      const points = piece.map(([s, d]): [number, number, number] => [origin[0] + info.axis[0] * s + ray[0] * d, 0.02, origin[1] + info.axis[1] * s + ray[1] * d]);
+      const colours = piece.map(([, d]) => near.clone().lerp(far, (d - from) / (to - from)));
+      for (let i = 2; i < piece.length; i++) buffer.tri(points[0], points[i - 1], points[i], colours[0], colours[i - 1], colours[i]);
     }
   }
   return buffer;

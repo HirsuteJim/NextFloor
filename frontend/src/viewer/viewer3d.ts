@@ -63,7 +63,7 @@ import { atTarget, stepOpening, stepShare } from "./scene/opening-motion.ts";
 import { addFloorWedge, addLampHalo, addSpotCone, hiddenInCut, type HaloPoints } from "./scene/halos.ts";
 import { sunlightPatches, sunSignature } from "./scene/sunlight.ts";
 import { stripRiseLift } from "./scene/strip.ts";
-import { HouseShadow } from "./scene/house-shadow.ts";
+import { HouseShadow, smoothOutline } from "./scene/house-shadow.ts";
 import { mergeHoles } from "../geometry/holes.ts";
 import type { Vec2 } from "../model.ts";
 import { roomOffset } from "../model.ts";
@@ -1305,7 +1305,7 @@ export class NextFloorViewer {
     }
     const ground = Math.min(...above.map((f) => f.elevation));
     const top = Math.max(...above.map((f) => f.elevation + f.height));
-    if (this.footprint.key !== plan) this.footprint = { key: plan, rings: mergeHoles(above.flatMap((f) => f.rooms.map((r) => r.points))) };
+    if (this.footprint.key !== plan) this.footprint = { key: plan, rings: smoothOutline(mergeHoles(above.flatMap((f) => f.rooms.map((r) => r.points)))) };
     this.houseShadow.update(this.footprint.rings, top - ground, ground + 0.03, this.sun, north, cloud, false);
   }
 

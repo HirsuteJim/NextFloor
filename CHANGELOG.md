@@ -31,6 +31,8 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Fixed
 
+- **Diagonal shadows across the rooms**: at some positions of the sun a part of the house's shadow on the ground went missing, and the rest lay across the floors inside with hard diagonal edges. It happened when rooms meet a few millimetres apart.
+- **Sunlight on the floor ends at the wall**: the patches behind the windows have straight edges instead of teeth, no longer reach through a wall into the next room, and no longer appear behind a wall that stands in the way.
 - **No blue wash over the 3D view on Apple devices**: dragging no longer marks the view as selected text.
 - **Holding a device in the 3D view**: a long press only opens the menu. The same press no longer reaches a button of the menu that opened under the finger, and moving a finger no longer dims the light or moves the view until the holding finger lifts. A hold that opens nothing leaves the view free to drag. Pressing with the right or middle button, Shift or Ctrl no longer counts as a long press, in the view and on the round markers.
 - **Two fingers on the 3D view stay on the page**: the Home Assistant app reads a swipe with two fingers as "page back" or "forward", so panning could switch to another dashboard tab.
