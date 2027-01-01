@@ -38,6 +38,20 @@ interface Card {
   next: number;
 }
 
+/** The room a water drop takes before the humidity, in parts of the text's size. */
+const DROP = 0.56;
+
+/** A water drop with its left edge at x, standing around the text's middle line y. */
+function drop(g: CanvasRenderingContext2D, x: number, y: number, px: number): void {
+  const r = px * 0.2;
+  const [cx, cy] = [x + r, y + px * 0.11];
+  g.beginPath();
+  g.arc(cx, cy, r, -0.35, Math.PI + 0.35);
+  g.quadraticCurveTo(cx - r * 0.75, cy - r * 1.1, cx, cy - r * 2.5);
+  g.quadraticCurveTo(cx + r * 0.75, cy - r * 1.1, cx + r * 0.94, cy - r * 0.35);
+  g.fill();
+}
+
 function draw(g: CanvasRenderingContext2D, value: RoomClimate): void {
   const { width: W, height: H } = g.canvas;
   g.clearRect(0, 0, W, H);
@@ -47,21 +61,22 @@ function draw(g: CanvasRenderingContext2D, value: RoomClimate): void {
   g.fill();
   const font = (px: number) => `700 ${px}px Figtree, Roboto, sans-serif`;
   const rows = [
-    { text: value.name, px: 66, color: "#dfe5ea" },
-    { text: value.temperature, px: 200, color: "#ffffff" },
-    { text: value.humidity, px: 112, color: "#9fd4ff" },
+    { text: value.name, px: 66, color: "#dfe5ea", lead: 0 },
+    { text: value.temperature, px: 200, color: "#ffffff", lead: 0 },
+    { text: value.humidity, px: 112, color: "#9fd4ff", lead: DROP },
   ].filter((r) => r.text);
   // as large as the card allows; a long name gets smaller by itself instead of shrinking the numbers
-  const wide = (r: { text: string; px: number }) => ((g.font = font(r.px)), g.measureText(r.text).width);
+  const wide = (r: { text: string; px: number; lead: number }) => ((g.font = font(r.px)), g.measureText(r.text).width + r.lead * r.px);
   const k = Math.min((H - 40) / rows.reduce((sum, r) => sum + r.px, 0), ...rows.filter((r) => r.text !== value.name).map((r) => (W - 60) / wide(r)));
   for (const r of rows) r.px = Math.floor(Math.min(r.px * k, (r.px * (W - 60)) / wide(r)));
   let y = (H - rows.reduce((sum, r) => sum + r.px, 0)) / 2;
   g.textAlign = "center";
   g.textBaseline = "middle";
-  for (const { text, px, color } of rows) {
+  for (const { text, px, color, lead } of rows) {
     g.font = font(px);
     g.fillStyle = color;
-    g.fillText(text, W / 2, y + px / 2);
+    if (lead) drop(g, (W - wide({ text, px, lead })) / 2, y + px / 2, px);
+    g.fillText(text, (W + lead * px) / 2, y + px / 2);
     y += px;
   }
 }
