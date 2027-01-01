@@ -6,6 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **Wall colours show in the editor**: the 3D view beside the plan was always drawn with neon glass walls, which carry no paint, so a wall colour could only be seen after leaving the editor. Once a wall of the floor you edit has a colour, the view starts with solid walls in the realistic look, and a new colour shows while you choose it. *Cut*, *Sloped* and *Solid* above the view still change the walls.
 - **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
 - **Own 3D models with lamps** show the true colour and brightness of their bulbs: a glass or shade whose material name starts with `Lamp` shines like the lamp you placed in it, or like the light the model is linked to. One glass with two lamps shows both colours, and a tap on it switches the nearer one.
 - **Lamps as bright as their bulbs** (*Settings*, off by default): lamp shades follow the brightness that was set, from almost dark at 1 % to full, instead of only its upper half.

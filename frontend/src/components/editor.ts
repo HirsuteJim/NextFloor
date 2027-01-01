@@ -269,8 +269,7 @@ export class NfEditor extends LitElement {
   private declare _split: boolean;
   /** Share of the width the plan takes next to the 3D pane (0.2 … 0.8). */
   private declare _splitRatio: number;
-  /** Walls in the 3D pane: full height ("auto") or cut at the cut height (shows wall units and shelves). */
-  /** The walls picked for the 3D view beside the plan; null: as the house shows them (see `editorLook`). */
+  /** Walls in the 3D pane: full height ("auto") or cut at the cut height (shows wall units and shelves); null: nothing picked yet, see `editorLook`. */
   private declare _wall3d: WallMode | null;
   private declare _solid3d: boolean | null;
   /** Sidebar beside the 3D pane: pinned open always, or folded to a strip while nothing is selected. */
@@ -1132,9 +1131,9 @@ export class NfEditor extends LitElement {
   }
 
   private render3d() {
-    const house = editorLook(this._doc3d?.settings, this.houseTool);
-    const walls = this._wall3d ?? house.walls;
-    const solid = this._solid3d ?? house.solid;
+    const look = editorLook(this._doc3d, this.houseTool, this._floorId);
+    const walls = this._wall3d ?? look.walls;
+    const solid = this._solid3d ?? look.solid;
     return html`<div class="nf-editor-3d">
       ${this.houseTool
         ? nothing
@@ -1157,7 +1156,7 @@ export class NfEditor extends LitElement {
         .keepRoof=${this._tool === "roof" || this._tool === "energy"}
         .markerMode=${"important"}
         .heatMode=${"none"}
-        .theme=${house.theme}
+        .theme=${look.theme}
         .packs=${this.packs}
         .showEnergy=${false}
         .holograms=${this._tool === "energy" ? true : null}
