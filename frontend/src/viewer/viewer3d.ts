@@ -106,7 +106,7 @@ import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh } from "./meshes.ts";
 import { circlePath, cleaningPath, stepRobot, type RobotInfo, type RobotMotion } from "./robot.ts";
 import { TRAIL_HOLD_MS, trailGeometry, trailOpacity } from "./robot-trail.ts";
-import { inReach } from "./tap-reach.ts";
+import { inReach, sweptAt } from "./tap-reach.ts";
 import { precompile } from "./precompile.ts";
 import { browserStorage } from "../panel/prefs.ts";
 
@@ -2864,6 +2864,19 @@ export class NextFloorViewer {
     return place;
   }
 
+  /** The nearest ceiling fan whose turning blades sweep over this ray. */
+  private turningFanAt(ray: Raycaster, floors: FloorView[]): { entity: string; distance: number } | null {
+    let found: { entity: string; distance: number } | null = null;
+    for (const d of this.lowered ? [] : this.devices) {
+      const fv = d.lamp === "fan" && d.bodyId && d.spin ? floors.find((f) => f.floor.id === d.floorId) : undefined;
+      if (!fv) continue;
+      const [reach, y] = fanBlades(d, d.ceiling ?? fv.floor.height);
+      const distance = sweptAt(ray.ray, { x: d.x, y: y + fv.group.position.y, z: d.z }, reach);
+      if (distance !== null && (!found || distance < found.distance)) found = { entity: d.bodyId!, distance };
+    }
+    return found;
+  }
+
   private pick(x: number, y: number, devices = true): { entity: string } | { floorId: string; roomId: string | null } | null {
     const ray = this.rayAt(x, y);
     const floors = this.activeFloors();
@@ -2873,10 +2886,11 @@ export class NextFloorViewer {
       const entity = hit ? this.pickFurniture.get(hit.object.userData.roofWindowTarget as string) : undefined;
       if (entity) return { entity };
     }
+    const fan = devices && !this.furnish ? this.turningFanAt(ray, floors) : null;
     // an owned 3D model that stands for a device: a tap on it is a tap on the device
     if (devices && this.meshes.length) {
       const hit = ray.intersectObjects(this.meshes.map((m) => m.group), true)[0];
-      if (hit) {
+      if (hit && !(fan && fan.distance < hit.distance)) {
         let o: Object3D | null = hit.object;
         while (o && !this.meshes.some((m) => m.group === o)) o = o.parent;
         const entity = o ? this.pickFurniture.get(this.meshes.find((m) => m.group === o)!.furnitureId) : undefined;
@@ -2889,6 +2903,8 @@ export class NextFloorViewer {
       if (hit.faceIndex == null) continue;
       const tri = hit.faceIndex;
       const fv = floors.find((f) => f.group === hit.object.parent)!;
+      // a lamp seen between the blades keeps its own tap
+      if (fan && fan.distance < hit.distance && hit.object !== fv.lampMesh) return { entity: fan.entity };
       // only the place is asked for: lamps, light cones and windows are looked through
       if (!devices && (hit.object === fv.lampMesh || hit.object === fv.coneMesh || hit.object === fv.framesMesh || hit.object === fv.blindsMesh || hit.object === fv.glassMesh || hit.object === fv.garageMesh)) continue;
       if (hit.object === fv.lampMesh || hit.object === fv.coneMesh) {
@@ -4120,6 +4136,12 @@ export function createViewer(host: HTMLElement, options?: ViewerOptions): NextFl
   return new NextFloorViewer(host, options);
 }
 
+/** How far the blades of a ceiling fan reach from its middle, and how high they hang. */
+function fanBlades(d: { size?: [number, number, number] }, H: number): [number, number] {
+  const [w, dd, h] = d.size ?? LAMP_SIZE.fan;
+  return [Math.max(0.2, Math.min(w, dd) / 2), Math.max(0.05, H - Math.max(0.22, h)) + 0.1];
+}
+
 /** Model of a lamp into a buffer (3D view and furniture previews); `H` is the ceiling height. */
 export function pushLampModel(
   buf: GeoBuffer,
@@ -4182,8 +4204,7 @@ export function pushLampModel(
       if (motorTop < H - 0.05) cyl(0.014, motorTop, H - 0.05, LAMP_BODY, LAMP_BODY, 6);
       cyl(0.11, bottom + 0.06, motorTop, LAMP_BODY, LAMP_BODY, 14);
       cyl(0.1, bottom, bottom + 0.06, shadeCol, shadeCol, 14);
-      const reach = Math.max(0.2, Math.min(w, dd) / 2);
-      const bladeY = bottom + 0.1;
+      const [reach, bladeY] = fanBlades(d, H);
       for (let i = 0; i < FAN_BLADES; i++) {
         const a = ((d.phase ?? 0) + i * FAN_SPACING) * DEG;
         const [c, s] = [Math.cos(a), Math.sin(a)];
