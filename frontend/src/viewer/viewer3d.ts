@@ -54,7 +54,7 @@ import {
   type Material,
 } from "three";
 import type { Building, Floor, Furniture, PlanNote, Room, StartView } from "../model.ts";
-import { markLit, recolorLamps, SHADE_SENTINEL, shadeFactors } from "./lamp-colors.ts";
+import { lampAt, type LampRange, markLit, recolorLamps, SHADE_SENTINEL, shadeFactors } from "./lamp-colors.ts";
 import { CEILING_TYPES, ceilingOf, centroid, NOTE_Y, noteDoable, noteDue, furnitureFootprint, pointInPolygon, polygonArea, openingStyle, WALL_LAMP_Y } from "../model.ts";
 import { roofRider, roofUnderAt, sectionCutsBelow } from "../roof-sections.ts";
 import { centredAt, floorLabelPosition, floorShowsMarkers, floorShowsPersons, floorShowsOutdoorMarkers, LabelPlacer, leftAt, project, stackFloorLabels, type FloorLabel, type ScreenPoint } from "./scene/labels.ts";
@@ -208,7 +208,7 @@ interface FloorView {
   /** Doors of smart fridges (they swing open with their sensors). */
   fridgeMesh: Mesh;
   /** Triangle ranges of lamps (entity ids), furniture walls mesh and openings, for tapping. */
-  lampTris: { id: string; start: number; end: number }[];
+  lampTris: LampRange[];
   /** The same lamp ranges, keyed by furniture id (for moving lamps). */
   lampFurnTris: { id: string; start: number; end: number }[];
   frameTris: { id: string; start: number; end: number }[];
@@ -2651,7 +2651,7 @@ export class NextFloorViewer {
         else pushLampModel(buf, { ...d, lamp: d.lamp!, phase: this.fanPhase(d) }, d.ceiling ?? H, SHADE_SENTINEL);
         // keyed by the furniture: two lamps may share one light (one switch for two strips)
         ranges.set(d.furnitureId ?? d.id, { start, end: buf.count });
-        if (d.pickable !== false) tris.push({ id: d.id, start, end: buf.count });
+        if (d.pickable !== false || d.bodyId) tris.push({ id: d.id, start, end: buf.count, body: d.bodyId, pickable: d.pickable !== false });
         if (d.furnitureId) furnTris.push({ id: d.furnitureId, start, end: buf.count });
       }
       fv.lampTris = tris;
@@ -3117,7 +3117,7 @@ export class NextFloorViewer {
       if (!devices && (hit.object === fv.lampMesh || hit.object === fv.coneMesh || hit.object === fv.framesMesh || hit.object === fv.blindsMesh || hit.object === fv.glassMesh || hit.object === fv.garageMesh)) continue;
       if (hit.object === fv.lampMesh || hit.object === fv.coneMesh) {
         // a plugin's wedge on the floor is a far bigger target than the device itself
-        const id = inRange(hit.object === fv.lampMesh ? fv.lampTris : fv.wedgeTris, tri);
+        const id = hit.object === fv.lampMesh ? lampAt(fv.lampTris, fv.lampShade, tri, this.furnish) : inRange(fv.wedgeTris, tri);
         if (id) return { entity: id };
       } else if (hit.object === fv.framesMesh || hit.object === fv.blindsMesh || hit.object === fv.glassMesh || hit.object === fv.garageMesh) {
         // the part above the cut is folded away with its wall: a tap there is meant for what lies behind

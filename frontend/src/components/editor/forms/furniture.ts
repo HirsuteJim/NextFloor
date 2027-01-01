@@ -16,7 +16,7 @@ import "../../model-upload.ts";
 import { readPictureInBrowser } from "../background-tool.ts";
 import { roofUnderAt } from "../../../roof/proposal.ts";
 import type { EditorHost } from "../host.ts";
-import { careLink, coverLink, deviceTempLink, furnitureLinks, gangLinks, stateLinks, type FurnitureLinkActions } from "./furniture-links.ts";
+import { careLink, coverLink, deviceTempLink, furnitureLinks, gangLinks, modelFanLinks, stateLinks, type FurnitureLinkActions } from "./furniture-links.ts";
 import { dataField, TARGET_EXAMPLES } from "./house.ts";
 import { parkingForm } from "./parking.ts";
 import { stairForm } from "./stairs.ts";
@@ -338,7 +338,7 @@ function deskHeightField(host: EditorHost, item: Furniture, actions: FurnitureAc
 /** The form of the selected piece of furniture. */
 export function renderFurnitureForm(host: EditorHost, item: Furniture, actions: FurnitureActions): TemplateResult {
   const gangs = packItem(item.type)?.gangs ?? 0;
-  const links = gangs ? gangLinks(host, item, gangs, actions) : isElectric(item.type) ? furnitureLinks(host, item, actions) : !NO_STATE_TYPES.has(item.type) ? html`<div class="nf-form nf-links">${stateLinks(host, item, actions)}</div>${NO_TEMP_TYPES.has(item.type) ? nothing : deviceTempLink(host, item, actions)}` : nothing;
+  const links = gangs ? gangLinks(host, item, gangs, actions) : isElectric(item.type) ? furnitureLinks(host, item, actions) : !NO_STATE_TYPES.has(item.type) ? html`<div class="nf-form nf-links">${stateLinks(host, item, actions)}</div>${item.type === "own_model" ? modelFanLinks(host, item, actions) : nothing}${NO_TEMP_TYPES.has(item.type) ? nothing : deviceTempLink(host, item, actions)}` : nothing;
   return html`<section>
     <div class="nf-h3row"><h3>${item.name || host.t("furniture")}</h3>${actions.lockButton}</div>
     <div class="nf-form">${nameFields(host, item, actions)} ${kindField(host, item, actions.packs, actions)} ${geometryFields(host, item, actions)}</div>

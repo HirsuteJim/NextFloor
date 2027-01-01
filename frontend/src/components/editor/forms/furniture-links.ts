@@ -320,8 +320,17 @@ export function deviceTempLink(host: EditorHost, item: Furniture, actions: Furni
   );
 }
 
+/** A model of one's own that stands for a ceiling fan: the fan and the lights under it. */
+export function modelFanLinks(host: EditorHost, item: Furniture, actions: FurnitureLinkActions): TemplateResult {
+  const t = host.t;
+  return linkBlock(
+    entityField(host, t("furn_fan_entity"), item.fan_entity ?? null, undefined, entityOptions(host.hass, (id) => id.startsWith("fan.")), (v) => actions.update({ fan_entity: noneAsNull(v) })),
+    extraLightFields(host, item, actions, "fan_model_hint", 1),
+  );
+}
+
 /** Further bulbs of a lamp (night light, ambient ring): up to four lights of the same fixture, one more field than are set. */
-function extraLightFields(host: EditorHost, item: Furniture, actions: FurnitureLinkActions): TemplateResult {
+function extraLightFields(host: EditorHost, item: Furniture, actions: FurnitureLinkActions, hintKey: I18nKey = "lamp_extra_hint", first = 2): TemplateResult {
   const t = host.t;
   const current = item.extra_lights ?? [];
   const options = entityOptions(host.hass, (id) => id.startsWith("light.") && id !== item.entity && id !== item.color_entity);
@@ -332,7 +341,7 @@ function extraLightFields(host: EditorHost, item: Furniture, actions: FurnitureL
     actions.update({ extra_lights: next.filter(Boolean).length ? next.filter(Boolean) : undefined });
   };
   const rows = Math.min(4, current.length + 1);
-  return html`${Array.from({ length: rows }, (_, i) => entityField(host, t("lamp_extra_light", { n: i + 2 }), current[i] ?? null, undefined, options, set(i)))}${hint(t("lamp_extra_hint"), "nf-wide")}`;
+  return html`${Array.from({ length: rows }, (_, i) => entityField(host, t("lamp_extra_light", { n: i + first }), current[i] ?? null, undefined, options, set(i)))}${hint(t(hintKey), "nf-wide")}`;
 }
 
 /** A screen on a games console: the console, and up to four game accounts, one more field than are set. */

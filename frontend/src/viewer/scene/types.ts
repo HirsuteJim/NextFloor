@@ -112,6 +112,8 @@ export interface DeviceMarker {
   show?: "always" | "active" | "no_power" | "never";
   /** The 3D lamp can be tapped (it has an entity). */
   pickable?: boolean;
+  /** What a tap on the lamp beside its shade means, when that is something else (a ceiling fan's motor and blades). */
+  bodyId?: string;
   /** Furniture item this lamp is (for moving it in 3D). */
   furnitureId?: string;
   /** Lamp from a furniture pack (its type): drawn from the pack's parts. */

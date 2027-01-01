@@ -14,6 +14,7 @@ import { roomViewStairPieces } from "../../rooms-only.ts";
 import type { HomeAssistant } from "../../types.ts";
 import { mapCameraFor } from "../../live/vacuum-map.ts";
 import { weatherEntity } from "../../weather.ts";
+import { fanControls } from "./fan-panel.ts";
 import { tapStatusEntity } from "./own-taps.ts";
 
 export interface WatchInputs {
@@ -50,6 +51,11 @@ function furnitureIds(inputs: WatchInputs): MaybeId[] {
     // a machine that shows its stage: every entity of its device
     ...pieces.filter((m) => m.laundry_sign).flatMap((m) => [furnitureLinks.get(m.id)?.entity ?? furnitureLinks.get(m.id)?.power, m.laundry_second].flatMap((id) => [id, ...deviceSiblings(hass, id)])),
     ...pieces.flatMap((m) => screenWatched(hass, m)),
+    // a ceiling fan's panel shows the fan and every bulb, those inside a group too
+    ...pieces.flatMap((m) => {
+      const c = fanControls(hass, m, furnitureLinks.get(m.id));
+      return c ? [c.fan, ...c.lights] : [];
+    }),
     ...pieces.map(tapStatusEntity).filter(real),
     ...pieces.flatMap((m) => [m.height_entity, m.door_left, m.door_right, m.soc, m.status, m.charge, m.export, m.temp_entity, m.temp_entity2, ...(m.temps ?? []).map((x) => x.entity)]),
     ...pieces.filter((m) => m.type === "robot_vacuum").map((m) => robotRoomSensor(hass, furnitureLinks.get(m.id)?.entity ?? null, m.room_sensor)),
