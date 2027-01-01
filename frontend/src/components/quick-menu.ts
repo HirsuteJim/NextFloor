@@ -9,7 +9,7 @@ import { lightRing } from "../live/light-ring.ts";
 import { openMoreInfo, stateText } from "../markers.ts";
 import { tokens } from "../styles.ts";
 import type { HassEntity, HomeAssistant } from "../types.ts";
-import { kelvinText, liveKelvin, pressKelvin, reported } from "./kelvin-output.ts";
+import { kelvinText, liveBrightness, liveKelvin, pressSlider, reported } from "./kelvin-output.ts";
 
 const COLOR_MODES = ["hs", "rgb", "rgbw", "rgbww", "xy"];
 const COVER_SET_POSITION = 4;
@@ -113,9 +113,10 @@ export class NfQuickMenu extends LitElement {
             type="range"
             min="1"
             max="100"
-            .value=${String(Math.max(1, pct))}
+            .value=${reported(String(Math.max(1, pct)))}
             aria-label=${this.t("brightness")}
-            @change=${(e: Event) => this.call("light", "turn_on", { brightness_pct: Number((e.target as HTMLInputElement).value) })}
+            @pointerdown=${pressSlider}
+              @input=${(e: Event) => liveBrightness(e, (brightness_pct) => this.call("light", "turn_on", { brightness_pct }))}
           />`
         : nothing}
       ${can.color || can.temp
@@ -141,7 +142,7 @@ export class NfQuickMenu extends LitElement {
                   step="100"
                   .value=${reported(String(kNow))}
                   aria-label=${this.t("color_temp")}
-                  @pointerdown=${pressKelvin}
+                  @pointerdown=${pressSlider}
                   @input=${(e: Event) => liveKelvin(e, (color_temp_kelvin) => this.call("light", "turn_on", { color_temp_kelvin }))}
                   /><output class="qm-kelvin" .value=${reported(kelvinText(st.attributes.color_temp_kelvin))}></output>`
               : nothing}

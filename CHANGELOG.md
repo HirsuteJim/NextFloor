@@ -6,6 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **The light follows its sliders**: in the room panel and the quick menu the brightness and the colour temperature change while you move the slider, not only when you let go. At most about three values a second go out, one after the other, so Zigbee and Wi-Fi bulbs keep up, and the last one is always sent.
 - **Panel for a ceiling fan**: a tap on the motor or the blades opens a small panel with the fan's speed and a switch for each bulb under it, lights of a group included. A tap on the shade still switches the light alone. An own 3D model can be such a fan too: choose its fan and lights in the editor.
 - **The light follows the colour temperature slider**: in the room panel and the quick menu the light changes while you move the slider, not only when you let go. At most about three values a second go out, one after the other, so Zigbee and Wi-Fi bulbs keep up, and the last one is always sent.
 - **People, cameras and room names as part of the room** (*Settings*, off by default): their markers shrink with the room when you zoom out, a person stands beside or above the furniture instead of in it, and none of them shows through a wall. A small camera marker keeps a finger-sized place to tap.

@@ -1,4 +1,5 @@
-// The number beside a colour temperature slider (room panel and quick menu), and what both show while Home Assistant catches up.
+// The sliders of a light in the room panel and the quick menu: the light follows them, the number beside the colour temperature too,
+// and what they show while Home Assistant catches up.
 
 import { noChange } from "lit";
 import { Directive, directive, type ElementPart, type PartInfo, PartType, type PropertyPart } from "lit/directive.js";
@@ -20,7 +21,7 @@ const CHANGE_AFTER_RELEASE_MS = 100;
 
 /** Lights that change along with their slider: what the slider wants and what was sent. */
 interface Live {
-  send: (kelvin: number) => unknown;
+  send: (value: number) => unknown;
   wanted: number;
   sent?: number;
   sentAt: number;
@@ -69,16 +70,27 @@ function pump(slider: EventTarget, l: Live): void {
   Promise.resolve(l.send(value)).then(done, done);
 }
 
-/** While the slider moves, the light follows it, with few enough commands for the bulb to keep up. */
-export function liveKelvin(e: Event, send: (kelvin: number) => unknown): void {
-  const slider = e.currentTarget as HTMLInputElement;
-  showKelvin(e);
+/** Sends where the slider stands, with few enough commands for the bulb to keep up. */
+function follow(slider: HTMLInputElement, send: (value: number) => unknown): void {
   let l = live.get(slider);
   if (!l) live.set(slider, (l = { send, wanted: 0, sentAt: Number.NEGATIVE_INFINITY, busy: false, final: false }));
   l.send = send;
   l.wanted = Number(slider.value);
   l.final = false;
   pump(slider, l);
+}
+
+/** While the slider of the colour temperature moves, its number and the light follow. */
+export function liveKelvin(e: Event, send: (kelvin: number) => unknown): void {
+  showKelvin(e);
+  follow(e.currentTarget as HTMLInputElement, send);
+}
+
+/** While the slider of the brightness moves, the light follows. */
+export function liveBrightness(e: Event, send: (percent: number) => unknown): void {
+  const slider = e.currentTarget as HTMLInputElement;
+  startMove(slider);
+  follow(slider, send);
 }
 
 /** The move is over: where the slider stands now is what the light gets last. False when the light did not follow the slider. */
@@ -113,7 +125,7 @@ function settle(slider: EventTarget): void {
 }
 
 /** The slider is pressed: only the release of this pointer ends the move, wherever it happens. Other fingers and keys do not. */
-export function pressKelvin(e: PointerEvent): void {
+export function pressSlider(e: PointerEvent): void {
   if (!e.isPrimary) return;
   const slider = e.currentTarget as HTMLInputElement;
   const { pointerId } = e;
@@ -138,15 +150,20 @@ const ended = (e: Event) => {
   if (!finishLive(slider)) moving.delete(slider);
 };
 
+/** From here on reports do not pull the slider away, until the move is over. */
+function startMove(slider: EventTarget): void {
+  clearTimeout(settling.get(slider));
+  moving.add(slider);
+  // the same listener again is no second one
+  for (const type of ["change", "keyup", "blur"]) slider.addEventListener(type, ended);
+}
+
 /** While the slider moves, the <output> right after it follows. */
 export function showKelvin(e: Event): void {
   const slider = e.currentTarget as HTMLInputElement;
   // through `value`, as the template sets it: text put inside would remove lit's own markers
   (slider.nextElementSibling as HTMLOutputElement).value = kelvinText(Number(slider.value));
-  clearTimeout(settling.get(slider));
-  moving.add(slider);
-  // the same listener again is no second one
-  for (const type of ["change", "keyup", "blur"]) slider.addEventListener(type, ended);
+  startMove(slider);
 }
 
 /**

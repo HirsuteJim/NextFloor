@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { mock, test } from "node:test";
 import { noChange } from "lit";
 import { type PartInfo, PartType, type PropertyPart } from "lit/directive.js";
-import { kelvinText, pressKelvin, ReportedDirective, showKelvin } from "./kelvin-output.ts";
+import { kelvinText, pressSlider, ReportedDirective, showKelvin } from "./kelvin-output.ts";
 
 mock.timers.enable({ apis: ["setTimeout"] });
 /** The moment after a release in which the browser would send the slider's change. */
@@ -16,7 +16,7 @@ function control(kelvin: number) {
   const slider = Object.assign(new EventTarget(), { value: String(kelvin), previousElementSibling: null, nextElementSibling: null as unknown });
   const output = { value: kelvinText(kelvin), previousElementSibling: slider };
   slider.nextElementSibling = output;
-  slider.addEventListener("pointerdown", (e) => pressKelvin(e as PointerEvent));
+  slider.addEventListener("pointerdown", (e) => pressSlider(e as PointerEvent));
   slider.addEventListener("input", showKelvin);
   const parts = [slider, output].map((element) => {
     const part = { type: PartType.PROPERTY, element, name: "value" };
