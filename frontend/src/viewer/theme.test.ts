@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { AdditiveBlending, MeshBasicMaterial, NormalBlending } from "three";
 import { lightStage } from "../themes.ts";
-import { deepenedShadow, lineBlending, lookUniforms, plainWallsUniform, realTextureUniforms, ownUniforms, parseAccent, setOwnLook, themed, themeIndex } from "./theme.ts";
+import { deepenedShadow, lineBlending, lookUniforms, realTextureUniforms, ownUniforms, parseAccent, setOwnLook, themed, themeIndex } from "./theme.ts";
 
 test("an accent colour is read from #rrggbb, with or without the hash, and nothing else", () => {
   assert.deepEqual(parseAccent("#ff0000"), [1, 0, 0]);
@@ -80,6 +80,21 @@ test("each view has its own look colours: two cards do not repaint each other", 
   assert.equal(shader.uniforms.uAccent, a.uAccent);
 });
 
+test("two cards with opposite settings for plain wall colours: each view's walls follow its own", () => {
+  const views = [1, 0].map((on) => {
+    const look = lookUniforms();
+    look.uNfPlainWalls.value = on;
+    const shader = { uniforms: {} as Record<string, { value: number }>, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\nvoid main() {\n#include <color_fragment>\n}" };
+    themed(new MeshBasicMaterial(), { value: 4, look }, false, false, "wall").onBeforeCompile(shader as never, undefined as never);
+    return { look, shader };
+  });
+  const shown = () => views.map((v) => v.shader.uniforms.uNfPlainWalls.value);
+  assert.deepEqual(shown(), [1, 0]);
+  views[1].look.uNfPlainWalls.value = 1;
+  views[0].look.uNfPlainWalls.value = 0;
+  assert.deepEqual(shown(), [0, 1]);
+});
+
 test("the realistic look is index 4, draws lines without glow, and only surfaces with a material of their own get its shader", () => {
   assert.equal(themeIndex("real"), 4);
   assert.equal(lightStage("real", {}), true);
@@ -142,8 +157,9 @@ test("a green floor colour (a heat map's low end, #310) keeps the room's floor m
 
 test("plain wall colours: painted plaster returns its paint before texture and light, one even shade per direction, other wall materials do not", () => {
   const shader = { uniforms: {} as Record<string, unknown>, vertexShader: "#include <common>\n#include <project_vertex>", fragmentShader: "#include <common>\nvoid main() {\n#include <color_fragment>\n}" };
-  themed(new MeshBasicMaterial(), { value: 4 }, false, false, "wall").onBeforeCompile(shader as never, undefined as never);
-  assert.equal(shader.uniforms.uNfPlainWalls, plainWallsUniform);
+  const look = lookUniforms();
+  themed(new MeshBasicMaterial(), { value: 4, look }, false, false, "wall").onBeforeCompile(shader as never, undefined as never);
+  assert.equal(shader.uniforms.uNfPlainWalls, look.uNfPlainWalls);
   assert.equal(shader.fragmentShader.split("uNfPlainWalls > 0.5").length, 2);
   assert.match(shader.fragmentShader, /wm == 8[\s\S]*if \(uNfPlainWalls > 0\.5\) return nfFullPaint\(vNfTile\) \* nfFacing\(n\);/);
 });

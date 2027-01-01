@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { newFloor, type Floor, type Opening, type Room } from "../../model.ts";
-import { buildFloorGeometry } from "../build.ts";
+import { buildFloorGeometry, wallMaterialOf } from "../build.ts";
 import { LOWER_OFFSET } from "../geo.ts";
 import { lightColors, roomIndexAt, zoneOf, type LightSource } from "./light.ts";
 import { buildLightSurface, type LightSurface } from "./surface.ts";
@@ -204,4 +204,15 @@ test("plain walls: the lamps light the floor and the outside of the house, not t
   assert.deepEqual(rooms(lit(), true), new Set([0, 1, 2]));
   assert.deepEqual(rooms(lit("a", "b"), true), new Set([2]), "only the outside zone keeps lit walls");
   assert.deepEqual(rooms(lit("a"), true), new Set([1, 2]), "a room that is not plain keeps its lamp light");
+});
+
+test("plain walls: the dark strip along the walls goes, the contact shadow under the furniture stays", () => {
+  const empty = { ...newFloor("f", "F", 0), rooms: [room("a", 0, 0, 4, 3)] };
+  const furnished = { ...empty, furniture: [{ id: "s", type: "sofa", x: 2, y: 1.5, w: 2, d: 0.9, h: 0.8, rotation: 0 }] } as unknown as Floor;
+  const shadows = (floor: Floor, plain_walls: boolean) => buildFloorGeometry(floor, 0.3, 0.1, [], [], undefined, undefined, false, wallMaterialOf({ wall_paint_inside: "#aabbcc", plain_walls }, floor)).shadow.getAttribute("position")?.count ?? 0;
+  const strips = shadows(empty, false);
+  assert.ok(strips > 0);
+  assert.equal(shadows(empty, true), 0);
+  assert.ok(shadows(furnished, true) > 0);
+  assert.equal(shadows(furnished, true), shadows(furnished, false) - strips);
 });

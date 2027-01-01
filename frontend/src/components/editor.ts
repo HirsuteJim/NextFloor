@@ -1132,7 +1132,7 @@ export class NfEditor extends LitElement {
   }
 
   private render3d() {
-    const house = editorLook(this._doc3d?.settings);
+    const house = editorLook(this._doc3d?.settings, this.houseTool);
     const walls = this._wall3d ?? house.walls;
     const solid = this._solid3d ?? house.solid;
     return html`<div class="nf-editor-3d">

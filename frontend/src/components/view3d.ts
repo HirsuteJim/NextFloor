@@ -402,6 +402,7 @@ export class NfView3d extends LitElement {
   private alertTimer: ReturnType<typeof setInterval> | undefined;
   /** Looks again at contacts that went unavailable, until their grace time has passed. */
   private contactTimer: ReturnType<typeof setInterval> | undefined;
+  private laundryTimer: ReturnType<typeof setTimeout> | undefined;
   private seenAlerts = new Set<string>();
   /** A room briefly lit up after a double tap switched its lights. */
   private roomFlash: { roomId: string; until: number } | null = null;
@@ -647,6 +648,7 @@ export class NfView3d extends LitElement {
     this.alertTimer = undefined;
     clearInterval(this.contactTimer);
     this.contactTimer = undefined;
+    clearTimeout(this.laundryTimer);
     clearInterval(this.clockTimer);
     this.clockTimer = undefined;
     clearTimeout(this.pipCloseTimer);
@@ -1269,7 +1271,13 @@ export class NfView3d extends LitElement {
     // TV screens: a TV or monitor linked to a media player that runs shows what runs
     v.setLiveScreens(this.dimmed ? [] : liveScreens(hass, seen, this.furnitureLinks));
     v.setPictures(this.framePictures(hass, b));
-    v.setLaundry(this.dimmed ? [] : laundryInPlan(hass, seen, this.furnitureLinks));
+    // while a programme runs its time left, here and on the pins, changes with the clock alone: look again without a new state
+    clearTimeout(this.laundryTimer);
+    if (v.setLaundry(hass, this.dimmed ? [] : laundryInPlan(hass, seen, this.furnitureLinks)))
+      this.laundryTimer = setTimeout(() => {
+        this.shownStates.clear();
+        this.syncDevices(false);
+      }, 20_000);
     v.setThermostats(this.dimmed ? [] : thermostatsInPlan(hass, b, this.furnitureLinks).map(({ face, ...at }) => ({ ...at, text: this.thermostatText(hass, face) })));
     // lawn sprinklers that water now (at night on the wall tablet effects rest)
     v.setLiveWater(this.dimmed ? [] : liveSprays(hass, seen, this.furnitureLinks));
@@ -3632,7 +3640,11 @@ export class NfView3d extends LitElement {
         container-name: nf;
         background: radial-gradient(ellipse at 50% 35%, var(--nf-sky, var(--nf-bg2)), var(--nf-ground, var(--nf-bg)) 72%);
         transition: background 2s ease;
-        /* a drag turns the view: apps on Apple devices otherwise take it for marking text and lay their blue over the whole picture (text fields keep their own setting) */
+      }
+      /* a drag here turns the view: browsers can otherwise take it for marking text and lay the selection colour over the picture. Only the
+         picture and its markers: what windows and panels above it say can still be marked and copied */
+      .nf-canvas,
+      .nf-labels {
         -webkit-user-select: none;
         user-select: none;
         -webkit-touch-callout: none;

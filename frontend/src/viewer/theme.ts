@@ -27,6 +27,8 @@ export interface LookUniforms {
   uOwnLine: { value: Vector3 };
   uOwnGlass: { value: Vector3 };
   uOwnGlassOn: { value: number };
+  /** 1: painted plaster shows its bare paint in the realistic look (the house setting "plain wall colours"). */
+  uNfPlainWalls: { value: number };
 }
 
 /** A fresh set of look colours for one 3D view (the stock cyan accent, no own look yet). */
@@ -38,6 +40,7 @@ export const lookUniforms = (): LookUniforms => ({
   uOwnLine: { value: new Vector3() },
   uOwnGlass: { value: new Vector3() },
   uOwnGlassOn: { value: 0 },
+  uNfPlainWalls: { value: 0 },
 });
 
 export const themeIndex = (theme: Theme): number => THEMES.indexOf(theme);
@@ -100,8 +103,6 @@ export const realTextureUniforms = {
   /** roof, grass, concrete */
   uTexB: { value: new Vector3() },
 };
-/** 1: painted plaster shows its bare paint in the realistic look (the house setting "plain wall colours"). */
-export const plainWallsUniform = { value: 0 };
 const textureSlots = { wood: ["uTexWood", "x", "A"], tile: ["uTexTile", "y", "A"], plaster: ["uTexPlaster", "z", "A"], roof: ["uTexRoof", "x", "B"], grass: ["uTexGrass", "y", "B"], concrete: ["uTexConcrete", "z", "B"] } as const;
 let texturesRequested = false;
 
@@ -560,7 +561,7 @@ export function themed<T extends Material>(material: T, uniform: ThemeUniform, l
   const kind = surface === "floor" ? 0 : surface === "wall" ? 1 : 2;
   material.onBeforeCompile = (shader, renderer) => {
     previous(shader, renderer);
-    Object.assign(shader.uniforms, { uTheme: uniform, ...(surface ? { ...realTextureUniforms, ...shadowUniforms, uNfPlainWalls: plainWallsUniform } : {}), ...(uniform.look ?? { uAccent: accentUniform, uAccentOn: accentOnUniform, ...ownUniforms }) });
+    Object.assign(shader.uniforms, { uTheme: uniform, ...(surface ? { ...realTextureUniforms, ...shadowUniforms, uNfPlainWalls: uniform.look?.uNfPlainWalls ?? { value: 0 } } : {}), ...(uniform.look ?? { uAccent: accentUniform, uAccentOn: accentOnUniform, ...ownUniforms }) });
     // the realistic look needs the world position of every point: only the surfaces that get its materials carry it
     if (surface) {
       shader.vertexShader = shader.vertexShader

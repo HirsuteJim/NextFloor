@@ -67,7 +67,8 @@ export function buildFloorGeometry(
   lines.f.push(...floors.holeLines.f);
   pushEdgeLines(lines, floor, outline, wallBucket, spans, limits, hasRoof);
 
-  const shadow = buildShadow(outline.edges, floor.rooms, spans);
+  // plain wall colours: no dark strip along the floor; the contact shadows of the furniture stay
+  const shadow = buildShadow(wallMaterial?.full ? [] : outline.edges, floor.rooms, spans);
   const ghosts = new Map<number, GeoBuffer>();
   const ghostFor = (o: number) => {
     let g = ghosts.get(o);
