@@ -502,7 +502,6 @@ export class NextFloorViewer {
   /** What hides things on a floor, found once per plan (wall-spots.ts), and where each person's marker stands now. */
   private obstacles = new Map<string, { doors: string; things: Obstacles }>();
   private personAt = new Map<string, { key: string; at: [number, number, number] }>();
-  private readonly climatePoint = new Vector3();
   private climateSpots = new Map<string, Pick<CardFloor, "spots" | "things">>();
   private readonly thermostatLayer: ThermostatLayer;
   private thermostats: { furnitureId: string; floorId: string; text: ThermostatText }[] = [];

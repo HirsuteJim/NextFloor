@@ -4,7 +4,7 @@
  */
 import { CanvasTexture, Group, Mesh, MeshBasicMaterial, PlaneGeometry, SRGBColorSpace, type Scene } from "three";
 import type { Tone } from "../live/thermostat.ts";
-import { DROP, drop } from "./live-climate.ts";
+import { DROP, drop } from "./water-drop.ts";
 import type { FloorLift } from "./live-energy.ts";
 
 export interface ThermostatText {
