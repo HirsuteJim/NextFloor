@@ -3,7 +3,7 @@
 
 import type { MarkerMode } from "../components/view3d.ts";
 import type { HeatMode } from "../heatmap.ts";
-import { LOOKS, THEMES, type Look, type Theme } from "../themes.ts";
+import { editorLook, LOOKS, THEMES, type Look, type Theme } from "../themes.ts";
 import type { FloorStack, Quality } from "../viewer/viewer3d.ts";
 
 export interface DevicePrefs {
@@ -175,6 +175,13 @@ export class PrefStore {
     }
     if (new URLSearchParams(search).has("nf_stats")) prefs.stats = true;
     return prefs as unknown as DevicePrefs;
+  }
+
+  /** What a house with plain wall colours changes in the defaults: only what was never picked on this device (see `editorLook`). */
+  houseDefaults(settings: { plain_walls?: boolean } | null | undefined): Pick<DevicePrefs, "theme" | "solidWalls"> {
+    const look = editorLook(settings);
+    const now = this.load();
+    return { theme: this.raw(CODECS.theme.name) === null ? look.theme : now.theme, solidWalls: this.raw(CODECS.solidWalls.name) === null ? look.solid : now.solidWalls };
   }
 
   save<K extends keyof DevicePrefs>(key: K, value: DevicePrefs[K]): void {

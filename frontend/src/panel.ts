@@ -151,6 +151,8 @@ export class NextFloorPanel extends LitElement {
 
   /** The theme (and its mode) the card colour was last made solid for. */
   private themeKey = "";
+  /** Whether the house has plain wall colours, which change how the view starts (see PrefStore.houseDefaults). */
+  private plainHouse = false;
 
   protected willUpdate(changed: PropertyValues): void {
     this.toggleAttribute("readable", !!this._prefs?.readable);
@@ -161,6 +163,11 @@ export class NextFloorPanel extends LitElement {
     }
     // a floor that no longer exists (the plan was edited elsewhere) closes
     const building = this.data.building;
+    const plain = building?.settings.plain_walls === true;
+    if (building && plain !== this.plainHouse) {
+      this.plainHouse = plain;
+      this._prefs = { ...this._prefs, ...this.store.houseDefaults(building.settings) };
+    }
     if (building && this._floorId && !building.floors.some((f) => f.id === this._floorId)) {
       this._floorId = null;
       this._roomId = null;

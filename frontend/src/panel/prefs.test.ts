@@ -96,3 +96,10 @@ test("the glass walls' opacity is kept in whole percent between 0 and 100", () =
   assert.equal(new PrefStore(storage).load().glassWalls, 0);
   assert.equal(new PrefStore(memory({ "nextfloor.glass_walls": "abc" })).load().glassWalls, 20);
 });
+
+test("a house with plain wall colours starts solid and realistic, unless the device picked something else", () => {
+  assert.deepEqual(new PrefStore(memory()).houseDefaults({}), { theme: "neon", solidWalls: false });
+  assert.deepEqual(new PrefStore(memory()).houseDefaults({ plain_walls: true }), { theme: "real", solidWalls: true });
+  assert.deepEqual(new PrefStore(memory({ "nextfloor.theme": "day" })).houseDefaults({ plain_walls: true }), { theme: "day", solidWalls: true });
+  assert.deepEqual(new PrefStore(memory({ "nextfloor.solid_walls": "0" })).houseDefaults({ plain_walls: true }), { theme: "real", solidWalls: false });
+});
