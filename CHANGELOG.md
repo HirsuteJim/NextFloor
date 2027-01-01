@@ -27,7 +27,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Changed
 
-- **Light icons in the room panel show the light's colour**: the icon of a light that is on takes the colour or white tone the light reports, instead of always the same orange. A light that reports no colour looks as before.
+- **Light icons in the room panel show the light's colour**: the icon of a light that is on takes the colour or white tone the light reports, instead of always the same orange. A light that reports no colour looks as before. While an effect plays fire or candles, icon and lamp are orange; the light itself keeps reporting the colour from before.
 
 ### Fixed
 

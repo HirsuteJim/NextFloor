@@ -107,8 +107,8 @@ import { ScreenLayer, type LiveScreen } from "./live-screens.ts";
 import { LaundryLayer, type LaundryInput, type LaundryMachine } from "./live-laundry.ts";
 import { CARD, ClimateLayer, type CardFloor, type RoomClimate } from "./live-climate.ts";
 import { cutFor, cutPlanes, holdRoom, inCut, setCut, touchesCut, type Cut, type CutRoom, type Held } from "./cutaway.ts";
-import { covered, obstaclesOf, wallSpots, type Obstacles } from "./wall-spots.ts";
-import { lensPoint, CAMERA_SIZE, FINGER, fullSize, markerScale, NAME_SIZE, nameSpot, PERSON_SIZE, personSpot } from "./scene/room-markers.ts";
+import { covered, obstaclesOf, lentWalls, wallSpots, type Obstacles } from "./wall-spots.ts";
+import { lensPoint, CAMERA_SIZE, FINGER, fullSize, markerScale, NAME_SIZE, nameSpot, personSize, personSpot } from "./scene/room-markers.ts";
 import { ThermostatLayer, type LiveThermostat, type ThermostatText } from "./live-thermostats.ts";
 import { PictureLayer, type LivePicture } from "./live-pictures.ts";
 import { addMeshLighting, applyEnvironment, disposeMeshInstance, instantiateMesh, loadMesh, modelScreen } from "./meshes.ts";
@@ -481,6 +481,8 @@ export class NextFloorViewer {
   /** Temperature and humidity on the walls of the rooms (live-climate.ts), and the free places for them. */
   private readonly climateLayer: ClimateLayer;
   private climateOn = false;
+  /** The rooms with a card: another set of them shares out the walls anew. */
+  private climateRooms = "";
   /** What hides things on a floor, found once per plan (wall-spots.ts), and where each person's marker stands now. */
   private obstacles = new Map<string, Obstacles>();
   private personAt = new Map<string, { key: string; at: [number, number, number] }>();
@@ -1379,9 +1381,9 @@ export class NextFloorViewer {
       const a = (f.rotation * Math.PI) / 180;
       const base = mountBase(floor, f);
       const front = f.d / 2 + 0.012;
-      // a tower of one piece: a door in each half; the built-in machine has its door below the control panel (furniture/kitchen.ts)
-      const [y, h] = half === null ? [(f.h - 0.14) / 2 + 0.04, f.h] : [f.h * (half + 0.5) / 2, f.h / 2];
-      out.push({ ...m, floorId, x: f.x - front * Math.sin(a), z: f.z + front * Math.cos(a), y: base + y, rotation: f.rotation, radius: Math.min(f.w * 0.34, (h - 0.2) * 0.4), top: base + f.h, mx: f.x, mz: f.z });
+      // a tower of one piece has its panel between the doors; the built-in machine has its door below the panel (furniture/kitchen.ts)
+      const [y, radius] = half === null ? [(f.h - 0.14) / 2 + 0.04, Math.min(f.w * 0.34, (f.h - 0.2) * 0.4)] : [f.h * (half ? 0.784 : 0.271), Math.min(f.w * 0.28, f.h * 0.15)];
+      out.push({ ...m, floorId, x: f.x - front * Math.sin(a), z: f.z + front * Math.cos(a), y: base + y, rotation: f.rotation, radius, top: base + f.h, mx: f.x, mz: f.z });
     }
     this.laundryLayer.set(out);
     this.invalidate();
@@ -1390,7 +1392,9 @@ export class NextFloorViewer {
   /** Temperature and humidity of the rooms, shown on their walls (none: no cards). */
   setRoomClimate(values: ReadonlyMap<string, RoomClimate>): void {
     this.climateLayer.set(values);
-    if (this.climateOn !== values.size > 0) {
+    const rooms = [...values.keys()].join();
+    if (this.climateRooms !== rooms) {
+      this.climateRooms = rooms;
       this.climateOn = values.size > 0;
       this.findClimateSpots();
     }
@@ -1401,8 +1405,8 @@ export class NextFloorViewer {
     this.climateSpots = new Map(
       this.climateOn
         ? this.floors.map((fv) => {
-            const { walls2d, wallBuckets, openings } = fv.geo;
-            return [fv.floor.id, { spots: wallSpots(fv.floor, walls2d, wallBuckets, openings, ...CARD), things: this.obstaclesIn(fv) }];
+            const { walls2d, wallBuckets, openings, openRooms } = fv.geo;
+            return [fv.floor.id, { spots: wallSpots(fv.floor, walls2d, wallBuckets, openings, ...CARD, lentWalls(openRooms, this.climateLayer)), things: this.obstaclesIn(fv) }];
           })
         : [],
     );
@@ -1411,7 +1415,7 @@ export class NextFloorViewer {
   private obstaclesIn(fv: FloorView): Obstacles {
     const known = this.obstacles.get(fv.floor.id);
     if (known) return known;
-    const things = obstaclesOf(fv.floor, fv.geo.walls2d, fv.geo.wallBuckets);
+    const things = obstaclesOf(fv.floor, fv.geo.walls2d, fv.geo.wallBuckets, fv.geo.openings);
     this.obstacles.set(fv.floor.id, things);
     return things;
   }
@@ -3782,6 +3786,7 @@ export class NextFloorViewer {
     this.pictureLayer.step();
     this.laundryLayer.step();
     const cardsMoving = this.stepClimate(now);
+    if (cardsMoving) this.labelsDirty = true; // a room is named by its card or by its label, never by both
     this.thermostatLayer.step();
     const liveMoving = [this.weatherLayer, this.energyLayer, this.soundLayer, this.airLayer, this.screenLayer, this.waterLayer].map((l) => l.step(now));
     const weatherMoving = liveMoving.some(Boolean) || cardsMoving;
@@ -4094,10 +4099,15 @@ export class NextFloorViewer {
     }
   }
 
+  private distanceTo(at: readonly [number, number, number]): number {
+    const c = this.camera.position;
+    return Math.hypot(c.x - at[0], c.y - at[1], c.z - at[2]);
+  }
+
   /** The scale of a marker that is as wide as `metres` in the room, as a transform; a small one keeps a finger-sized place to tap. */
-  private shrunk(pin: HTMLElement, metres: number, at: readonly [number, number, number]): string {
+  private shrunk(pin: HTMLElement, metres: number, at: readonly [number, number, number], largest = 1): string {
     const native = pin.offsetHeight || 34;
-    const k = markerScale(metres, Math.hypot(this.camera.position.x - at[0], this.camera.position.y - at[1], this.camera.position.z - at[2]), this.camera.projectionMatrix.elements[5], this.size.h, native);
+    const k = markerScale(metres, this.distanceTo(at), this.camera.projectionMatrix.elements[5], this.size.h, native, largest);
     const pad = `${-Math.max(0, (FINGER / k - native) / 2).toFixed(1)}px`;
     if (pin.style.getPropertyValue("--nf-tap") !== pad) pin.style.setProperty("--nf-tap", pad);
     pin.classList.add("nf-in-room");
@@ -4131,7 +4141,7 @@ export class NextFloorViewer {
     const at = found && ([found[0], base + found[1], found[2]] as [number, number, number]);
     const spot = at && this.screenPoint(at);
     if (spot && !spot.off && pin.hidden) pin.hidden = false;
-    this.labelPlacer.place(pin, spot && !spot.off ? centredAt(spot) + this.shrunk(pin, height, at) : null);
+    this.labelPlacer.place(pin, spot && !spot.off ? centredAt(spot) + this.shrunk(pin, height, at, Infinity) : null);
   }
 
   /** A person as part of the room (setting `room_markers`): where the marker is free, and hidden behind walls. */
@@ -4145,13 +4155,14 @@ export class NextFloorViewer {
     const key = `${person.roomId},${person.x},${person.z}`;
     const last = this.personAt.get(person.id);
     const top = room && standing.value === 0 ? fv.floor.cut_height : fv.floor.height;
+    const size = personSize(this.distanceTo([person.x, base + 0.9, person.z]), this.camera.projectionMatrix.elements[5], this.size.h);
     const found = room
-      ? personSpot(person, [cam.x, cam.y - base, cam.z], { right: [m[0], m[1], m[2]], up: [m[4], m[5], m[6]], size: PERSON_SIZE }, { points: room.points, ground: roomOffset(room), top }, this.obstaclesIn(fv), open, last?.key === key ? last.at : null)
+      ? personSpot(person, [cam.x, cam.y - base, cam.z], { right: [m[0], m[1], m[2]], up: [m[4], m[5], m[6]], size }, { points: room.points, ground: roomOffset(room), top }, this.obstaclesIn(fv), open, last?.key === key ? last.at : null)
       : { at: [person.x, 0.9, person.z] as [number, number, number], free: 1 };
     this.personAt.set(person.id, { key, at: found.at });
     const at: [number, number, number] = [found.at[0], base + found.at[1], found.at[2]];
     const spot = this.screenPoint(at);
-    this.labelPlacer.place(pin, spot.off || found.free < 0.5 ? null : centredAt(spot) + this.shrunk(pin, PERSON_SIZE, at));
+    this.labelPlacer.place(pin, spot.off || found.free < 0.5 ? null : centredAt(spot) + this.shrunk(pin, size, at, Infinity));
   }
 
   private reportStats(now: number, busy: string[]): void {

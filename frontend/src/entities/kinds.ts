@@ -117,11 +117,16 @@ export function kelvinToRgb(kelvin: number): Rgb {
   return [0, 1, 2].map((i) => warm[i] + (cool[i] - warm[i]) * t) as Rgb;
 }
 
+/** An effect that plays fire or candles, in the colour it has; the light itself keeps reporting the colour from before. */
+const FIRE = /fire(?!work|fl)|flame|candle/i;
+const FIRE_RGB: Rgb = [1, 0.44, 0.1];
+
 /**
  * The colour (channels 0..1) a light reports for the mode it is in, or null without one. In a white mode an rgb_color can be left over
  * from an earlier colour, so there the colour temperature counts.
  */
 export function reportedColor(attributes: HassEntity["attributes"]): Rgb | null {
+  if (FIRE.test(String(attributes.effect ?? ""))) return FIRE_RGB;
   const rgb = attributes.rgb_color as Rgb | undefined;
   const whiteModes = ["color_temp", "brightness", "onoff"];
   if (rgb && !whiteModes.includes(String(attributes.color_mode))) return [rgb[0] / 255, rgb[1] / 255, rgb[2] / 255];

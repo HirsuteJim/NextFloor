@@ -39,10 +39,10 @@ interface Card {
 }
 
 /** The room a water drop takes before the humidity, in parts of the text's size. */
-const DROP = 0.56;
+export const DROP = 0.56;
 
 /** A water drop with its left edge at x, standing around the text's middle line y. */
-function drop(g: CanvasRenderingContext2D, x: number, y: number, px: number): void {
+export function drop(g: CanvasRenderingContext2D, x: number, y: number, px: number): void {
   const r = px * 0.2;
   const [cx, cy] = [x + r, y + px * 0.11];
   g.beginPath();
@@ -54,11 +54,6 @@ function drop(g: CanvasRenderingContext2D, x: number, y: number, px: number): vo
 
 function draw(g: CanvasRenderingContext2D, value: RoomClimate): void {
   const { width: W, height: H } = g.canvas;
-  g.clearRect(0, 0, W, H);
-  g.fillStyle = "rgba(18,22,28,0.82)";
-  g.beginPath();
-  g.roundRect(2, 2, W - 4, H - 4, 48);
-  g.fill();
   const font = (px: number) => `700 ${px}px Figtree, Roboto, sans-serif`;
   const rows = [
     { text: value.name, px: 66, color: "#dfe5ea", lead: 0 },
@@ -67,9 +62,18 @@ function draw(g: CanvasRenderingContext2D, value: RoomClimate): void {
   ].filter((r) => r.text);
   // as large as the card allows; a long name gets smaller by itself instead of shrinking the numbers
   const wide = (r: { text: string; px: number; lead: number }) => ((g.font = font(r.px)), g.measureText(r.text).width + r.lead * r.px);
-  const k = Math.min((H - 40) / rows.reduce((sum, r) => sum + r.px, 0), ...rows.filter((r) => r.text !== value.name).map((r) => (W - 60) / wide(r)));
+  // without a name the two numbers stay as large as on a card with one
+  const k = Math.min((H * (value.name ? 1 : 0.87) - 40) / rows.reduce((sum, r) => sum + r.px, 0), ...rows.filter((r) => r.text !== value.name).map((r) => (W - 60) / wide(r)));
   for (const r of rows) r.px = Math.floor(Math.min(r.px * k, (r.px * (W - 60)) / wide(r)));
-  let y = (H - rows.reduce((sum, r) => sum + r.px, 0)) / 2;
+  // the card is no larger than what stands on it
+  const high = rows.reduce((sum, r) => sum + r.px, 0);
+  const [w, h] = [Math.max(...rows.map(wide)) + 60, high + 40];
+  g.clearRect(0, 0, W, H);
+  g.fillStyle = "rgba(18,22,28,0.82)";
+  g.beginPath();
+  g.roundRect((W - w) / 2 + 2, (H - h) / 2 + 2, w - 4, h - 4, 48);
+  g.fill();
+  let y = (H - high) / 2;
   g.textAlign = "center";
   g.textBaseline = "middle";
   for (const { text, px, color, lead } of rows) {
@@ -148,6 +152,11 @@ export class ClimateLayer {
       card.mesh.scale.setScalar(spot.scale);
     }
     return moving;
+  }
+
+  /** Whether the room has a card at all. */
+  has(id: string): boolean {
+    return this.cards.has(id);
   }
 
   /** Whether the room's card can be seen now: it names the room, so no label has to. */

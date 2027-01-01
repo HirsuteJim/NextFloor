@@ -30,7 +30,7 @@ import { heatColor, heatGradient, roomValues, scaleOf, type HeatMode } from "../
 import { airingNeed, isSummer, mouldRisk } from "../live/room-climate.ts";
 import { floorHeats } from "../live/floor-heating.ts";
 import { furnitureName } from "../furniture-names.ts";
-import { formatNumber, translate, type I18nKey } from "../i18n.ts";
+import { formatNumber, formatPercent, translate, type I18nKey } from "../i18n.ts";
 import { getPacks, hasMovingParts, householdKind, mountBase, packItem, packsVersion } from "../packs.ts";
 import { parkedVehicle, parkedVehicles, vehicleFurniture } from "../parking.ts";
 import { gateStates } from "../entities/gates.ts";
@@ -1420,7 +1420,7 @@ export class NfView3d extends LitElement {
         const h = roomClimateValue(hass, floor, room, "humidity");
         if (t === null && h === null) continue;
         // a card is read from across the house: whole degrees Fahrenheit, tenths only in Celsius, and the unit is known
-        cards.set(room.id, { name: this.roomLabels ? room.name : "", temperature: t !== null ? `${formatNumber(hass, fromCelsius(hass, t), tempUnit(hass) === "°F" ? 0 : 1)}°` : "", humidity: h !== null ? `${formatNumber(hass, h, 0)} %` : "" });
+        cards.set(room.id, { name: this.roomLabels ? room.name : "", temperature: t !== null ? `${formatNumber(hass, fromCelsius(hass, t), tempUnit(hass) === "°F" ? 0 : 1)}°` : "", humidity: h !== null ? formatPercent(hass, h) : "" });
       }
     return cards;
   }
@@ -1442,7 +1442,8 @@ export class NfView3d extends LitElement {
     const deg = (v: number) => `${formatNumber(hass, v, 1)}°`;
     return {
       now: face.now === null ? "--" : deg(face.now),
-      humidity: face.humidity === null ? "" : `${formatNumber(hass, face.humidity, 0)} %`,
+      humidity: face.humidity === null ? "" : formatPercent(hass, face.humidity),
+      set: translate(hass, "thermostat_set"),
       targets: face.targets.map((x) => ({ text: deg(x.value), tone: x.tone })),
       word: face.word === "other" ? (face.mode ?? "") : translate(hass, `thermostat_${face.word}`),
       tone: face.tone,
@@ -1480,7 +1481,7 @@ export class NfView3d extends LitElement {
           const need = airingNeed(c, h, mouldRisk(t, h));
           const parts = [
             t !== null ? `${formatNumber(hass, fromCelsius(hass, t), 1)} ${tempUnit(hass)}` : null,
-            h !== null ? `${formatNumber(hass, h, 0)} %` : null,
+            h !== null ? formatPercent(hass, h) : null,
             c !== null ? `${formatNumber(hass, c, 0)} ppm` : null,
             need ? `💨 ${translate(hass, `air_${need}`)}` : null,
           ].filter((x): x is string => !!x);
