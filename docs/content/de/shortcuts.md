@@ -10,7 +10,7 @@ Drücke im Editor `?` für das Tastenblatt. Diese Seite listet, was die Dokument
 | Aktion | Maus | Touch |
 |---|---|---|
 | Drehen | ziehen | ziehen |
-| Zoomen | Mausrad | Zusammenziehen |
+| Zoomen | Mausrad oder Zusammenziehen auf dem Trackpad | Zusammenziehen |
 | Verschieben | rechte Taste, ziehen | zwei Finger |
 | Lampe schalten | Pin anklicken | Pin antippen |
 | Dimmen | | auf dem Pin wischen |

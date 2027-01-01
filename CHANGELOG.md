@@ -23,6 +23,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 - **Looking into a room from outside it**: with solid walls, move the camera out of a room backwards and the wall it went through makes way, with its doors, windows and everything on your side of it. It stands again when you go back in or look past the room.
 - **Views from below**: the camera now goes down below the floor and looks up into the rooms; the floors make way for it.
 - **Sideways on a trackpad**: two fingers to the side move the view along, up and down still zoom.
+- **Pinch on a trackpad** zooms the 3D view in and out, in Apple's browsers and apps too, and no longer the page around it.
 
 ### Changed
 

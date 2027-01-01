@@ -62,6 +62,83 @@ test("two fingers sideways on a trackpad move the view, up and down zoom, a pinc
   assert.deepEqual([wheel(9, -3, { ctrlKey: true }).zoomed, wheel(9, -3, { ctrlKey: true }).moved], [-1, 0]);
 });
 
+/** A view with markers above its canvas; `send` dispatches on the canvas or, with `above`, on a marker. */
+function pinchable() {
+  const win = ((globalThis as { window?: unknown }).window ??= new EventTarget()) as EventTarget;
+  const parent = {};
+  const el = Object.assign(new EventTarget(), { parentNode: parent, clientHeight: 600, clientWidth: 800, setPointerCapture() {}, getBoundingClientRect: () => ({ left: 0, top: 0 }) });
+  const controls = new OrbitControls(el as unknown as HTMLElement, new PerspectiveCamera(), { change() {}, tap() {}, doubleTap() {}, hold: () => false });
+  const send = (type: string, more: object = {}, path: unknown[] = [el, parent]) => {
+    const e = Object.assign(new Event(type, { cancelable: true }), { deltaX: 0, deltaY: 0, deltaMode: 0, ctrlKey: false, ...more });
+    Object.defineProperty(e, "composedPath", { value: () => path });
+    win.dispatchEvent(e);
+    if (path[0] === el) el.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), { deltaX: 0, deltaY: 0, deltaMode: 0, ctrlKey: false, pointerId: 1, button: 0, clientX: 0, clientY: 0, ...more }));
+    return e.defaultPrevented;
+  };
+  return { controls, parent, send };
+}
+
+const near = (a: number, b: number) => assert.ok(Math.abs(a - b) < 1e-6, `${a} is not ${b}`);
+
+test("a pinch in Apple's web view zooms by as much as the fingers spread, and never zooms the page", () => {
+  const { controls, parent, send } = pinchable();
+  const start = controls.view.radius;
+  assert.ok(send("gesturestart", { scale: 1 }));
+  assert.ok(send("gesturechange", { scale: 1.1 }));
+  near(controls.view.radius, start / 1.1);
+  // a browser that also reports the pinch as a wheel does not zoom twice
+  send("wheel", { deltaY: -10, ctrlKey: true });
+  near(controls.view.radius, start / 1.1);
+  send("gesturechange", { scale: 1 });
+  near(controls.view.radius, start);
+  assert.ok(send("gestureend", { scale: 1 }));
+  // over a marker above the canvas too, but not elsewhere on the page
+  send("gesturestart", { scale: 1 }, [{}, parent]);
+  assert.ok(send("gesturechange", { scale: 0.9 }, [{}, parent]));
+  send("gestureend", { scale: 0.9 }, [{}, parent]);
+  near(controls.view.radius, start / 0.9);
+  assert.equal(send("gesturestart", { scale: 1 }, [{}]), false);
+  assert.equal(send("gesturechange", { scale: 2 }, [{}]), false);
+  near(controls.view.radius, start / 0.9);
+  controls.dispose();
+  assert.equal(send("gesturestart", { scale: 1 }, [{}, parent]), false);
+});
+
+test("a pinch does not double the zoom of two fingers on a screen, and a locked view stays", () => {
+  const { controls, send } = pinchable();
+  const start = controls.view.radius;
+  send("pointerdown");
+  send("gesturestart", { scale: 1 });
+  assert.ok(send("gesturechange", { scale: 1.1 }));
+  near(controls.view.radius, start);
+  send("pointerup");
+  send("gestureend", { scale: 1.1 });
+  controls.locked = true;
+  send("gesturestart", { scale: 1 });
+  assert.ok(send("gesturechange", { scale: 1.1 }));
+  near(controls.view.radius, start);
+  controls.dispose();
+});
+
+test("a pinch that arrives as a wheel with Ctrl follows the fingers; a mouse wheel keeps its step", () => {
+  const { controls, parent, send } = pinchable();
+  const start = controls.view.radius;
+  send("wheel", { deltaY: -100 * Math.log(1.1), ctrlKey: true });
+  near(controls.view.radius, start / 1.1);
+  controls.view.radius = start;
+  send("wheel", { deltaY: 100, ctrlKey: true });
+  near(controls.view.radius, start * Math.exp(0.15));
+  controls.view.radius = start;
+  send("wheel", { deltaY: 100 });
+  near(controls.view.radius, start * Math.exp(0.15));
+  // over a marker: the pinch zooms the view, plain scrolling is left alone
+  controls.view.radius = start;
+  assert.ok(send("wheel", { deltaY: -5, ctrlKey: true }, [{}, parent]));
+  near(controls.view.radius, start * Math.exp(-0.05));
+  assert.equal(send("wheel", { deltaY: -5 }, [{}, parent]), false);
+  controls.dispose();
+});
+
 test("a long press that opens something keeps the view still until the finger lifts", () => {
   mock.timers.enable({ apis: ["setTimeout"] });
   try {

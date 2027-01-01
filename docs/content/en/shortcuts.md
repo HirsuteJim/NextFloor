@@ -10,7 +10,7 @@ Press `?` in the editor for the sheet of keys. This page lists what the document
 | Action | Mouse | Touch |
 |---|---|---|
 | Turn | drag | drag |
-| Zoom | wheel | pinch |
+| Zoom | wheel, or pinch on a trackpad | pinch |
 | Pan | right button, drag | two fingers |
 | Switch a lamp | click the pin | tap the pin |
 | Dim | | swipe on the pin |

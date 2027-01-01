@@ -115,6 +115,8 @@ export class OrbitControls {
   /** A swipe on an object is going on: vertical moves go to events.swipeMove. */
   private swiping: { startY: number } | null = null;
   private pinch: { dist: number; mid: [number, number] } | null = null;
+  /** The scale of a trackpad pinch going on (Apple's gesture events), null without one. */
+  private gesture: number | null = null;
   /** When two fingers were last on the view, and the page they were on. */
   private twoFingers = 0;
   private page: { url: string; state: unknown } | null = null;
@@ -168,6 +170,24 @@ export class OrbitControls {
     for (const type of ["touchstart", "touchmove", "touchend", "touchcancel"]) {
       window.addEventListener(type, fingers, { capture: true, passive: true });
       this.listeners.push([`__capture_${type}`, fingers]);
+    }
+    // a trackpad pinch: Apple's web views send gesture events, other browsers a wheel with Ctrl; over the markers too, and never zooming the page
+    const pinch = (e: Event): void => {
+      const path = e.composedPath();
+      if (!path.includes(this.el.parentNode ?? this.el)) return;
+      if (e.type === "wheel") {
+        if ((e as WheelEvent).ctrlKey && !path.includes(this.el)) this.onWheel(e as WheelEvent);
+        return;
+      }
+      e.preventDefault();
+      const scale = (e as Event & { scale: number }).scale || 1;
+      // fingers on a screen zoom through their own pointers
+      if (e.type === "gesturechange" && this.gesture && !this.pointers.size) this.wheel(0, -100 * Math.log(scale / this.gesture), 0, true);
+      this.gesture = e.type === "gestureend" ? null : scale;
+    };
+    for (const type of ["gesturestart", "gesturechange", "gestureend", "wheel"]) {
+      window.addEventListener(type, pinch, { capture: true, passive: false });
+      this.listeners.push([`__capture_${type}`, pinch]);
     }
     window.addEventListener("popstate", keepPage, { capture: true });
     this.listeners.push(["__capture_popstate", keepPage]);
@@ -366,10 +386,15 @@ export class OrbitControls {
 
   private onWheel(e: WheelEvent): void {
     e.preventDefault();
+    // a browser may report one pinch both ways
+    if (!e.ctrlKey || this.gesture === null) this.wheel(e.deltaX, e.deltaY, e.deltaMode, e.ctrlKey);
+  }
+
+  private wheel(deltaX: number, deltaY: number, deltaMode: number, ctrl: boolean): void {
     if (this.locked) return;
     if (this.walk) {
       // the wheel takes a step forward or back
-      const step = clamp(-e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.002), -0.6, 0.6);
+      const step = clamp(-deltaY * (deltaMode === 1 ? 0.05 : 0.002), -0.6, 0.6);
       const w = this.walk;
       w.eye.x = clamp(w.eye.x - Math.sin(w.yaw) * step, w.bounds.x0, w.bounds.x1);
       w.eye.z = clamp(w.eye.z - Math.cos(w.yaw) * step, w.bounds.z0, w.bounds.z1);
@@ -378,8 +403,9 @@ export class OrbitControls {
     }
     this.flight = null;
     // two fingers sideways on a trackpad slide the view along, up and down zoom; only the stronger direction counts, a pinch (Ctrl) always zooms
-    if (!e.ctrlKey && Math.abs(e.deltaX) > Math.abs(e.deltaY)) panView(this.view, -e.deltaX * (e.deltaMode === 1 ? 33 : 1), 0, this.el.clientHeight, this.camera.fov);
-    else this.zoom(Math.exp(e.deltaY * (e.deltaMode === 1 ? 0.05 : 0.0015)));
+    if (!ctrl && Math.abs(deltaX) > Math.abs(deltaY)) panView(this.view, -deltaX * (deltaMode === 1 ? 33 : 1), 0, this.el.clientHeight, this.camera.fov);
+    // a pinch reports 100 times the logarithm of its scale; a mouse wheel with Ctrl keeps its step
+    else this.zoom(Math.exp(ctrl && !deltaMode ? clamp(deltaY * 0.01, -0.15, 0.15) : deltaY * (deltaMode === 1 ? 0.05 : 0.0015)));
     this.events.change();
   }
 
