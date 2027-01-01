@@ -13,6 +13,7 @@ import { type CarState, roomClimateValue, entityName, furnitureEntities, isActiv
 import { liveScreens, liveSprays, mediaInPlan, readSun, roofWindowStates, skyLightness } from "./view3d/live-inputs.ts";
 import { watchedEntities } from "./view3d/watch-list.ts";
 import { roomToggleLights, roomToggleMode, type RoomToggle } from "./view3d/room-toggle.ts";
+import { fanControls, fanTarget, hasSpeed, speedCall } from "./view3d/fan-panel.ts";
 import { ownTaps, tapStatusEntity } from "./view3d/own-taps.ts";
 import { lightAnimation, lightEffectSource } from "../light-effects.ts";
 import { hexColor, ON_AMBER, pinEffect, stateLook } from "../on-look.ts";
@@ -152,6 +153,7 @@ export class NfView3d extends LitElement {
     _camBookmarks: { state: true },
     _pluginWindow: { state: true },
     _plate: { state: true },
+    _fanPanel: { state: true },
     _blend: { state: true },
     _wallBig: { state: true },
     _find: { state: true },
@@ -315,6 +317,7 @@ export class NfView3d extends LitElement {
   /** Where each placed device stands, for plugins that handle its taps. */
   private placementInfo = new Map<string, PlacementInfo>();
   /** The buttons of a tapped switch plate or socket to pick from. */
+  private declare _fanPanel: { id: string; x: number; y: number } | null;
   private declare _plate: { ids: string[]; labels?: string[]; x: number; y: number } | null;
   /** Devices that only measure temperatures, by the sensor a tap on them goes to: all their readings with their names. */
   private tempLists = new Map<string, { id: string; label: string }[]>();
@@ -537,6 +540,7 @@ export class NfView3d extends LitElement {
     this._camBookmarks = loadCamBookmarks();
     this._pluginWindow = null;
     this._plate = null;
+    this._fanPanel = null;
     this._wallBig = null;
     this._blend = 0.6;
     this._find = null;
@@ -1529,6 +1533,7 @@ export class NfView3d extends LitElement {
           if (f.type === "ceiling_fan") {
             const fan = linked?.fan ? hass.states[linked.fan] : undefined;
             lamp.spin = fanSpin(fan);
+            lamp.bodyId = fanTarget(hass, f, fanControls(hass, f, linked)) ?? undefined;
             if (fan && !taken.has(fan.entity_id)) {
               taken.add(fan.entity_id);
               // the fan's own pin under the blades: tap switches it, a swipe changes its speed
@@ -1694,6 +1699,10 @@ export class NfView3d extends LitElement {
     const own = ownTaps(b, markers);
     this.tapPins = own.pins;
     const bareIds = new Set(own.bare.map(({ item }) => item.id));
+    for (const f of b.floors.flatMap((fl) => fl.furniture)) {
+      const target = f.type === "own_model" ? fanTarget(hass, f, fanControls(hass, f, undefined)) : null;
+      if (target) targets.set(f.id, target);
+    }
     for (const f of b.floors.flatMap((fl) => fl.furniture)) if (f.tap?.action || bareIds.has(f.id)) targets.set(f.id, `tap:${f.id}`);
     // one without a pin of its own gets one above it, like a device's, that does the same
     for (const { floor, item: f } of own.bare) {
@@ -2131,6 +2140,10 @@ export class NfView3d extends LitElement {
     if (own?.hold?.action && !this._travel) {
       this.tapGate.cancel();
       return this.runOwn(own.hold, own, entityId, x, y);
+    }
+    if (entityId.startsWith("fan:")) {
+      if (!this._travel) this._fanPanel = { id: entityId.slice(4), x, y };
+      return;
     }
     entityId = this.readoutTargets.get(entityId) ?? entityId;
     // an alarm entity (alarm_control_panel.* or configured alarm_ring.entity) never toggles directly without PIN
@@ -2655,6 +2668,47 @@ export class NfView3d extends LitElement {
       </div>`;
   }
 
+  /** Asks first where the plan says so; true when the entity may be switched. */
+  private maySwitch(id: string): boolean {
+    if (this._travel || !this.hass) return false;
+    return !this.confirmSet.has(id) || confirm(translate(this.hass, "confirm_switch", { name: entityName(this.hass, id) }));
+  }
+
+  /** The panel of a ceiling fan: its speed and a switch for the fan and for each bulb. It stays open, so several can be set in a row. */
+  private renderFanPanel() {
+    const p = this._fanPanel;
+    const hass = this.hass;
+    const f = p && this.furnitureById(p.id);
+    if (!p || !hass || !f) return nothing;
+    const c = fanControls(hass, f, this.furnitureLinks?.get(f.id));
+    if (!c) return nothing;
+    const stage = this.renderRoot.querySelector(".nf-stage") as HTMLElement | null;
+    const fan = c.fan ? hass.states[c.fan] : undefined;
+    const speed = hasSpeed(fan);
+    const height = 60 + (c.lights.length + (fan ? 1 : 0)) * 46 + (speed ? 40 : 0);
+    const left = Math.max(8, Math.min((stage?.clientWidth ?? 800) - 268, p.x - 130));
+    const top = Math.max(8, Math.min((stage?.clientHeight ?? 600) - height - 8, p.y - height / 2));
+    const row = (id: string, icon: string) => {
+      const st = hass.states[id];
+      const on = isActive(st);
+      return html`<button role="switch" aria-checked=${on} class=${on ? "on" : ""} ?disabled=${!!this._travel || isUnavailable(st)} @click=${() => this.maySwitch(id) && void toggleEntity(hass, id)}><b .innerHTML=${icon}></b><span>${entityName(hass, id)}</span><i>${id === c.fan ? fanText(hass, st) : stateText(hass, st)}</i></button>`;
+    };
+    const setSpeed = (e: Event) => {
+      const input = e.target as HTMLInputElement;
+      if (this.maySwitch(c.fan!)) void hass.callService(...speedCall(c.fan!, Number(input.value)));
+      else input.value = String(fan?.attributes.percentage ?? 0);
+    };
+    return html`<div class="nf-menu-backdrop" @click=${() => (this._fanPanel = null)}></div>
+      <div class="nf-plate-menu nf-fan-panel" style="left:${left}px;top:${top}px" role="group" aria-label=${f.name || furnitureName(hass, f.type)}>
+        <div class="nf-pw-head"><span>${f.name || furnitureName(hass, f.type)}</span><button class="nf-pw-close" aria-label=${translate(hass, "close")} @click=${() => (this._fanPanel = null)}>✕</button></div>
+        ${fan ? row(c.fan!, iconSvg("fan")) : nothing}
+        ${speed
+          ? html`<input type="range" min="0" max="100" step=${Number(fan!.attributes.percentage_step) || 1} .value=${String(fan!.state === "on" ? (fan!.attributes.percentage ?? 0) : 0)} ?disabled=${!!this._travel || isUnavailable(fan)} aria-label=${translate(hass, "fan_speed")} @change=${setSpeed} />`
+          : nothing}
+        ${c.lights.map((id) => row(id, iconSvg("light")))}
+      </div>`;
+  }
+
   private renderMenu() {
     const m = this._menu;
     if (!m || !this.hass) return nothing;
@@ -2705,10 +2759,17 @@ export class NfView3d extends LitElement {
     this.tapDevice(entityId, x, y);
   }
 
+  private furnitureById(id: string | undefined): Furniture | null {
+    return (id && this.building?.floors.flatMap((fl) => fl.furniture).find((it) => it.id === id)) || null;
+  }
+
   /** The own actions of the furniture piece behind a pin, or null. */
   private gesturesOf(entityId: string): Furniture | null {
-    const id = entityId.startsWith("tap:") ? entityId.slice(4) : this.tapPins.get(entityId);
-    return (id && this.building?.floors.flatMap((fl) => fl.furniture).find((it) => it.id === id)) || null;
+    if (entityId.startsWith("fan:")) {
+      const f = this.furnitureById(entityId.slice(4));
+      return f?.tap?.action || f?.double_tap?.action || f?.hold?.action ? f : null;
+    }
+    return this.furnitureById(entityId.startsWith("tap:") ? entityId.slice(4) : this.tapPins.get(entityId));
   }
 
   /** A double click on a piece in 3D (the viewer sends it instead of a second tap); true when the piece has a double tap action. */
@@ -2737,6 +2798,7 @@ export class NfView3d extends LitElement {
     entityId = this.readoutTargets.get(entityId) ?? entityId;
     if (this.pluginTapped(entityId)) return;
     if (entityId.startsWith("gang:")) return this.tapPlate(entityId.slice(5), x, y);
+    if (entityId.startsWith("fan:")) return void (this._fanPanel = { id: entityId.slice(4), x, y });
     const readings = this.tempLists.get(entityId);
     if (readings && !this._plate) {
       this._plate = { ids: readings.map((r) => r.id), labels: readings.map((r) => r.label), x, y };
@@ -3278,7 +3340,7 @@ export class NfView3d extends LitElement {
     >
       ${this._error ? html`<p class="nf-error">${this._error}</p>` : nothing} <div class="nf-top-stack">${this.renderTopLeft()} ${this.clock === "top_right" ? this.renderClock() : nothing} ${this.renderToday()} ${this._stacked ? this.renderLive("stack") : nothing}</div> ${this.renderLive(this._stacked ? "float" : "all")} ${showLegend ? this.renderLegend() : nothing} ${this.renderMapCredit()}
       ${this.renderAlerts()} ${this.renderAnnouncement()} ${showCentral ? html`${this.renderThumbs()} ${this.renderScenes()} ${this.renderFind()} ${this.renderCentral()}` : nothing} ${this.renderSwipe()}
-      ${this.renderMenu()} ${this.renderPlate()} ${this.renderEye()} ${showWalk ? html`${this.renderLock()} ${this.renderWalk()}` : nothing} ${this.renderTravel()} ${this.clock === "top_right" ? nothing : this.renderClock()} ${this.renderLayers()} ${this.renderPluginWindow()}
+      ${this.renderMenu()} ${this.renderPlate()} ${this.renderFanPanel()} ${this.renderEye()} ${showWalk ? html`${this.renderLock()} ${this.renderWalk()}` : nothing} ${this.renderTravel()} ${this.clock === "top_right" ? nothing : this.renderClock()} ${this.renderLayers()} ${this.renderPluginWindow()}
       ${sidebar}
       ${showCamBm ? renderCamBookmarks(this.hass, this._camBookmarks, !this.clean, (b) => this.viewer?.showView(b.view, 900), () => this.addCamBookmark(), (id) => this.removeCamBookmark(id)) : nothing}
       ${renderPipCamera(this.hass, this._pipCamera, this._pipTick, () => this.closePipCamera(), (id) => { this.closePipCamera(); openMoreInfo(this, id); })}
@@ -4655,6 +4717,22 @@ export class NfView3d extends LitElement {
         font-style: normal;
         color: var(--nf-muted, #9aa5bd);
         font-size: 13px;
+      }
+      .nf-fan-panel {
+        width: 260px;
+        box-sizing: border-box;
+      }
+      .nf-fan-panel svg {
+        width: 16px;
+        height: 16px;
+      }
+      .nf-fan-panel input {
+        margin: 6px 10px;
+        height: 28px;
+        accent-color: var(--nf-accent, #37e0ff);
+      }
+      .nf-fan-panel button:disabled {
+        opacity: 0.5;
       }
       .nf-menu-backdrop {
         position: absolute;

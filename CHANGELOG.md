@@ -7,6 +7,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 ### Added
 
 - **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
+- **Panel for a ceiling fan**: a tap on the motor or the blades opens a small panel with the fan's speed and a switch for each bulb under it, lights of a group included. A tap on the shade still switches the light alone. An own 3D model can be such a fan too: choose its fan and lights in the editor.
 
 ### Changed
 

@@ -30,3 +30,21 @@ export function recolorLamps(colors: Float32Array, factors: Float32Array, range:
 export function markLit(lit: Float32Array, factors: Float32Array, range: { start: number; end: number }, on: boolean): void {
   for (let v = range.start * 3; v < range.end * 3; v++) if (factors[v] > 0) lit[v] = on ? 1 : 0;
 }
+
+/** The triangles of one lamp, what a tap on its shade means and, where that differs, a tap on the rest of it. */
+export interface LampRange {
+  id: string;
+  start: number;
+  end: number;
+  body?: string;
+  pickable?: boolean;
+}
+
+/** What the tapped triangle of the lamps stands for. While furnishing the whole lamp is one thing to grab. */
+export function lampAt(ranges: readonly LampRange[], factors: Float32Array, tri: number, furnish = false): string | undefined {
+  const r = ranges.find((it) => tri >= it.start && tri < it.end);
+  if (!r) return undefined;
+  const own = r.pickable === false ? undefined : r.id;
+  if (furnish || !r.body) return own;
+  return factors[tri * 3] > 0 ? (own ?? r.body) : r.body;
+}
