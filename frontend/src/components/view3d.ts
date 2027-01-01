@@ -4831,6 +4831,12 @@ export class NfView3d extends LitElement {
         width: 260px;
         box-sizing: border-box;
       }
+      .nf-fan-panel .nf-pw-close {
+        display: block;
+        width: 42px;
+        padding: 0;
+        text-align: center;
+      }
       .nf-fan-panel svg {
         width: 16px;
         height: 16px;
