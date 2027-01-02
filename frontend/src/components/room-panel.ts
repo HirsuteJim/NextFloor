@@ -876,13 +876,13 @@ export class NfRoomPanel extends LitElement {
         ? html`<div class="nf-rp-swatches" role="group" aria-label=${this.t("light_presets")}>
             ${presets.map(
               (p) => html`<button
-                class="nf-rp-swatch ${p.text ? "nf-rp-swatch-text" : ""}"
+                class="nf-rp-swatch ${p.icon ? "nf-rp-swatch-icon" : p.text ? "nf-rp-swatch-text" : ""}"
                 style=${p.swatch ? `--c: ${p.swatch}` : ""}
                 title=${p.label}
                 aria-label=${p.label}
                 aria-pressed=${p.active}
                 @click=${() => this.call("light", "turn_on", { entity_id: id, ...p.data })}
-              >${p.text}</button>`,
+              >${p.icon ? html`<ha-icon aria-hidden="true" .icon=${p.icon}></ha-icon>` : p.text}</button>`,
             )}
           </div>`
         : nothing}
@@ -1527,6 +1527,16 @@ export class NfRoomPanel extends LitElement {
         font: inherit;
         font-size: 12px;
         color: #1a1204;
+      }
+      /* always on a dark ground, so that pale effects (snow) show in the light theme too */
+      .nf-rp-swatch-icon {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        color: var(--c, #ffc780);
+        background: #1b1e26;
+        --mdc-icon-size: 18px;
       }
       .nf-rp-swatch[aria-pressed="true"] {
         outline: 2px solid var(--nf-text);

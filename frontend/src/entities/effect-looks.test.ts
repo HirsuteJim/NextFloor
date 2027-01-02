@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { EFFECT_WHITE, effectColor, effectMotion, playingEffect } from "./effect-looks.ts";
+import { EFFECT_WHITE, effectColor, effectIcon, effectMotion, playingEffect } from "./effect-looks.ts";
 import { fixtureGlow, lightGlow, reportedColor } from "./kinds.ts";
 
 const FIRE = [1, 0.44, 0.1];
@@ -40,4 +40,10 @@ test("an effect plays only on a lit light, and one that holds the colour is none
   assert.equal(light("on", "Breathe"), "Breathe");
   for (const none of ["off", "None", "Solid", "", null, undefined]) assert.equal(light("on", none), null);
   assert.equal(light("off", "My Fire"), null);
+});
+
+test("an effect's picture comes from whole words in its name, the special one first", () => {
+  const icons = { "My Fire": "mdi:fire", "Candle Light": "mdi:candle", Fireworks: "mdi:firework", effect_colorloop: "mdi:looks", Kaminfeuer: "mdi:fire", Waterfall: "mdi:waterfall", Credo: null, Blue: null, off: null };
+  for (const [name, icon] of Object.entries(icons)) assert.equal(effectIcon(name), icon, name);
+  assert.equal(effectIcon(null), null);
 });

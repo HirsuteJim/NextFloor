@@ -6,6 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **Pictures on the preset buttons for effects**: a preset that plays a fire, ocean or snow effect shows a flame, waves or a snowflake in the effect's colour instead of its name. Screen readers and the tooltip still give the name. An effect whose name says nothing that can be drawn keeps its name on the button.
 - **A colour for a single wall**: every wall in a room's list of walls has its own colour field, also from a photo, and a wall cut in two can have two colours. Walls without one keep the room's colour.
 - **The light follows its sliders**: in the room panel and the quick menu the brightness and the colour temperature change while you move the slider, not only when you let go. At most about three values a second go out, one after the other, so Zigbee and Wi-Fi bulbs keep up, and the last one is always sent.
 - **Panel for a ceiling fan**: a tap on the motor or the blades opens a small panel with the fan's speed and a switch for each bulb under it, lights of a group included. A tap on the shade still switches the light alone, and while the blades turn a tap between them counts too. An own 3D model can be such a fan too: choose its fan and lights in the editor.

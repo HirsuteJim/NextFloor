@@ -67,3 +67,33 @@ export function effectMotion(effect: unknown): "rainbow" | "flicker" | "pulse" |
   if (FIRE.test(name) || STORM.test(name)) return "flicker";
   return PULSE.test(name) ? "pulse" : undefined;
 }
+
+/** A picture for an effect, from the first pattern its name matches. The special ones come before the general ones. */
+const ICONS: [RegExp, string][] = [
+  [words("fireworks?|feuerwerk"), "mdi:firework"],
+  [words("disco|party"), "mdi:party-popper"],
+  [MANY, "mdi:looks"],
+  [words("candles?|candle ?light|wick|kerzen?|kerzenlicht|kerzenschein"), "mdi:candle"],
+  [words("volcano|vulkan|lava"), "mdi:volcano"],
+  [FIRE, "mdi:fire"],
+  [STORM, "mdi:weather-lightning"],
+  [words("sunset|sunrise|sonnenuntergang|sonnenaufgang|dawn|dusk"), "mdi:weather-sunset"],
+  [words("sun|sunny|sunshine|daylight|tageslicht"), "mdi:weather-sunny"],
+  [words("moonlight|mondlicht"), "mdi:weather-night"],
+  [words("aurora|northern lights|polarlicht"), "mdi:aurora"],
+  [words("christmas|xmas|weihnachten"), "mdi:pine-tree"],
+  [words("halloween|pumpkins?"), "mdi:halloween"],
+  [words("snow|snowy|snowing|snowfall|schnee|winter|ice|eis|glacier|frost"), "mdi:snowflake"],
+  [words("waterfall"), "mdi:waterfall"],
+  [words("rain|regen"), "mdi:weather-pouring"],
+  [words("ocean|ozean|sea|seawave|undersea|meer|underwater|water|waves?|lake|river"), "mdi:waves"],
+  [words("forest|wald|jungle|dschungel"), "mdi:forest"],
+  [words("romance|romantic|romantik|valentine(?:'s day)?|love"), "mdi:heart"],
+  [words("rose|cherry|blossoms?"), "mdi:flower"],
+];
+
+/** The icon that pictures an effect, or null when its name says nothing that can be drawn. */
+export function effectIcon(effect: unknown): string | null {
+  const name = plain(effect);
+  return (name && !STEADY.test(name) && ICONS.find(([pattern]) => pattern.test(name))?.[1]) || null;
+}
