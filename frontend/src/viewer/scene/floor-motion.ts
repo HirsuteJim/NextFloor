@@ -71,7 +71,9 @@ export function fadeMaterials(materials: FloorMaterials, opacity: number, glassA
     materials.glassWall.needsUpdate = true;
   }
   for (const ghost of materials.ghosts) ghost.material.opacity = ghost.base * opacity;
-  for (const material of [materials.pattern, materials.glow, materials.lines, materials.glass, materials.glassWall, materials.glassGarage, materials.halos, materials.cones, materials.screens]) material.opacity = opacity;
+  for (const material of [materials.pattern, materials.glow, materials.lines, materials.glassWall, materials.glassGarage, materials.halos, materials.cones, materials.screens]) material.opacity = opacity;
+  // panes are see-through by themselves: a fading floor takes its share of that
+  materials.glass.opacity = opacity * (materials.glass.userData?.pane ?? 1);
 }
 
 /** The share of the remaining way a floor covers in a frame of `dt` milliseconds. */

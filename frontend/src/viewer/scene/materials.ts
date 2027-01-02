@@ -4,7 +4,7 @@
 import { AddEquation, AdditiveBlending, CustomBlending, NormalBlending, OneFactor, SrcAlphaFactor, ZeroFactor, DoubleSide, LineBasicMaterial, MeshBasicMaterial, MultiplyBlending, PointsMaterial, type CanvasTexture, type Material, type Texture } from "three";
 import { FLOOR_DIRECTION_FLAG } from "../build/look.ts";
 import { makeFoldable, type FoldMasks } from "../fold.ts";
-import { deepenedShadow, lineBlending, ownGlass, themed, type Theme, type ThemeUniform } from "../theme.ts";
+import { deepenedShadow, lineBlending, ownGlass, themed, themeIndex, type Theme, type ThemeUniform } from "../theme.ts";
 import type { OwnLook } from "../../themes.ts";
 
 export interface FloorMaterials {
@@ -65,6 +65,18 @@ export function patternMaterial(texture: CanvasTexture, look: ThemeUniform): Mes
 /** Glass in a colour of the user's own (own look, D#82): painted over what is behind it, where the stock glass adds its glow. */
 export const PAINTED_GLASS = { blending: NormalBlending, opacity: 0.55 } as const;
 export const GLOWING_GLASS = { blending: AdditiveBlending, opacity: 1 } as const;
+/** Clear panes of the realistic looks: a faint sheen over what is behind, where adding the pale glass colour turned every pane white from outside. */
+export const CLEAR_GLASS = { blending: NormalBlending, opacity: 0.1 } as const;
+
+/** How the window glass of a look is drawn. */
+export const paneOf = (theme: Theme, own: OwnLook = {}) => (ownGlass(theme, own) ? PAINTED_GLASS : themeIndex(theme) >= 4 ? CLEAR_GLASS : GLOWING_GLASS);
+
+/** Sets how the window glass is drawn; its opacity is kept as the base a fading floor is multiplied with. */
+export function setPane(glass: Material, pane: ReturnType<typeof paneOf>): void {
+  glass.blending = pane.blending;
+  glass.userData.pane = pane.opacity;
+  glass.opacity = pane.opacity;
+}
 
 /**
  * Additive light that leaves the canvas' own transparency alone. The canvas is see-through (the page shows behind the house), and
@@ -96,7 +108,7 @@ export function makeFloorMaterials({ mask, look, theme, own, textures }: Materia
     glow: foldable(overlay({ side: DoubleSide, polygonOffset: true, polygonOffsetFactor: -3 }), "solid"),
     frames: themed(foldable(solid({ side: DoubleSide })), look, false, false, "frame"),
     // window glass follows the look like the other surfaces (D#82)
-    glass: themed(foldable(overlay({ side: DoubleSide, ...(ownGlass(theme, own ?? {}) ? PAINTED_GLASS : {}) })), look, false, true),
+    glass: themed(foldable(overlay({ side: DoubleSide, ...paneOf(theme, own), userData: { pane: paneOf(theme, own).opacity } })), look, false, true),
     blinds: themed(foldable(solid({ map: textures.blinds, side: DoubleSide })), look),
     // The part of a garage door still in the opening follows the wall. The raised panels remain in blinds.
     garage: themed(foldable(solid({ map: textures.blinds, side: DoubleSide }), "solid"), look),

@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { PATTERN_TILE_PASS, makeFloorMaterials } from "./materials.ts";
+import { NormalBlending } from "three";
+import { CLEAR_GLASS, GLOWING_GLASS, PAINTED_GLASS, PATTERN_TILE_PASS, makeFloorMaterials, paneOf, setPane } from "./materials.ts";
+import { fadeMaterials } from "./floor-motion.ts";
 
 // floor tone (tile.x) and floor gloss (tile.y) are stored as 4 * code on top of the atlas cell: both must be reduced
 test("the pattern pass reads the atlas cell of tile.x and tile.y modulo 4", () => {
@@ -50,4 +52,21 @@ test("walls stand back behind the lines and panels in their plane, in every look
     for (const wall of [m.wall, m.glassWall]) assert.ok(wall.polygonOffset && wall.polygonOffsetUnits > 0);
     assert.ok(!m.frames.polygonOffset && !m.floor.polygonOffset);
   }
+});
+
+test("window panes are clear in the realistic looks and keep their glow elsewhere", () => {
+  for (const theme of ["real", "nordic", "warm_evening", "minimal"] as const) {
+    assert.equal(paneOf(theme).blending, NormalBlending, theme);
+    assert.ok(paneOf(theme).opacity <= 0.15, theme);
+  }
+  assert.equal(paneOf("neon"), GLOWING_GLASS);
+  assert.equal(paneOf("own", { glass: "#ff0000" }), PAINTED_GLASS);
+  const m = makeFloorMaterials({ mask: { standing: { value: 0xffff }, glass: { value: 0 } }, look: { value: 4 }, theme: "real", textures: {} as never });
+  fadeMaterials(m, 1);
+  assert.equal(m.glass.opacity, CLEAR_GLASS.opacity, "a floor that is fully there keeps its panes clear");
+  fadeMaterials(m, 0.5);
+  assert.equal(m.glass.opacity, CLEAR_GLASS.opacity / 2);
+  setPane(m.glass, paneOf("neon"));
+  fadeMaterials(m, 1);
+  assert.equal(m.glass.opacity, 1);
 });

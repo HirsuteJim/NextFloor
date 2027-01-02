@@ -69,7 +69,7 @@ import type { Vec2 } from "../model.ts";
 import { roomOffset } from "../model.ts";
 import { LAMP_SIZE, HANGING_LAMPS } from "./scene/lamp-data.ts";
 import { lightSourcesOf } from "./scene/light-sources.ts";
-import { GLOWING_GLASS, PAINTED_GLASS, makeFloorMaterials, type FloorMaterials } from "./scene/materials.ts";
+import { makeFloorMaterials, paneOf, setPane, type FloorMaterials } from "./scene/materials.ts";
 import { createDevicePin, pinReadout, pinStateText, pinTemperatureInText, type PinHooks } from "./scene/pins.ts";
 import { isDarkColor, TINT_STRENGTH, tintPulse } from "../on-look.ts";
 import { buildStl, type StlPart } from "./export/stl.ts";
@@ -88,7 +88,7 @@ import { GROUND, groundFace, groundFloor, roofFaces, wallFaces, windowCorners } 
 import { MapLayer } from "./live-map.ts";
 import type { MapSettings } from "../model.ts";
 import { applyFurnitureColors, type FurnitureColors } from "./furniture/palette.ts";
-import { loadRealTextures, lookUniforms, parseAccent, lineBlending, ownGlass, setOwnLook, themed, themeIndex, type Theme, type ThemeUniform } from "./theme.ts";
+import { loadRealTextures, lookUniforms, parseAccent, lineBlending, setOwnLook, themed, themeIndex, type Theme, type ThemeUniform } from "./theme.ts";
 import { lightStage, OWN_LOOK_DEFAULT, type OwnLook } from "../themes.ts";
 
 export type { Theme } from "./theme.ts";
@@ -1162,10 +1162,10 @@ export class NextFloorViewer {
       m.visible = lineOp > 0.01;
       m.needsUpdate = true;
     }
-    // window glass in a colour of its own is painted, the stock glass glows
-    const pane = ownGlass(this.theme, this.own) ? PAINTED_GLASS : GLOWING_GLASS;
+    // window glass in a colour of its own is painted, the realistic looks have clear panes, the stock glass glows
+    const pane = paneOf(this.theme, this.own);
     for (const f of this.floors) {
-      Object.assign(f.materials.glass, pane);
+      setPane(f.materials.glass, pane);
       f.materials.glass.needsUpdate = true;
     }
     this.energyLayer.setLight(this.lightStage);
