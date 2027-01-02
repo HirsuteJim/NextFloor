@@ -724,7 +724,7 @@ export class NfRoomPanel extends LitElement {
         ? html`<div class="nf-rp-swatches" role="group" aria-label=${this.t("light_presets")}>
             ${presets.map(
               (p) => html`<button
-                class="nf-rp-swatch ${p.icon ? "nf-rp-swatch-icon" : p.text ? "nf-rp-swatch-text" : ""}"
+                class="nf-rp-swatch ${p.icon ? `nf-rp-swatch-icon ${p.icon === "mdi:looks" ? "nf-rp-swatch-many" : ""}` : p.text ? "nf-rp-swatch-text" : ""}"
                 style=${p.swatch ? `--c: ${p.swatch}` : ""}
                 title=${p.label}
                 aria-label=${p.label}
@@ -1303,6 +1303,11 @@ export class NfRoomPanel extends LitElement {
         color: var(--c, #ffc780);
         background: #1b1e26;
         --mdc-icon-size: 18px;
+      }
+      .nf-rp-swatch-many {
+        color: #14161c;
+        background: linear-gradient(135deg, #ff5a5a, #ffc23d, #5be07c, #45b4ff, #bb74ff);
+        box-shadow: none;
       }
       .nf-rp-swatch[aria-pressed="true"] {
         outline: 2px solid var(--nf-text);

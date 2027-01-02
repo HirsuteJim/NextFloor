@@ -79,7 +79,8 @@ export function lightPresetButtons(st: HassEntity, own: readonly LightPreset[] |
   return buttons.map((b, i) => {
     const icon = pictures[i];
     if (!icon || pictures.filter((x) => x === icon).length > 1) return b;
-    const rgb = effectColor(b.data.effect)?.map((v) => Math.round(v * 255));
+    // a tree is green, whatever the light does
+    const rgb = (icon === "mdi:pine-tree" ? [0.2, 0.8, 0.35] : effectColor(b.data.effect))?.map((v) => Math.round(v * 255));
     return { ...b, text: "", icon, swatch: rgb ? `rgb(${rgb.join(", ")})` : null };
   });
 }
