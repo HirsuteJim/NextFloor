@@ -117,6 +117,8 @@ test("an effect preset shows a picture in the effect's colour and keeps its name
   const [fire, ocean, other] = lightPresetButtons(st, list);
   assert.deepEqual([fire.icon, fire.text, fire.label, fire.swatch], ["mdi:fire", "", "MyFire", "rgb(255, 112, 26)"]);
   assert.equal(ocean.icon, "mdi:waves");
+  const [tree] = lightPresetButtons(light({ effect_list: ["Christmas"] }), [{ id: "x", effect: "Christmas" }]);
+  assert.deepEqual([tree.icon, tree.swatch], ["mdi:pine-tree", "rgb(51, 204, 89)"]);
   assert.deepEqual([other.icon, other.text, other.swatch], [undefined, "Glimmer", null]);
 });
 
