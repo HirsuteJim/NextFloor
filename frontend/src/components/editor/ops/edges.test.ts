@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { box } from "../../../entities/fixtures.ts";
 import type { Room } from "../../../model.ts";
-import { clearWallSlope, cutEdge, edgeLength, setWallSlope, joinAtCut, moveCut, setPartHeight, setWallHeight, setWallThickness, thicknessFromTyped } from "./edges.ts";
+import { clearWallSlope, cutEdge, edgeLength, setWallSlope, joinAtCut, moveCut, setPartHeight, setWallHeight, setWallPaint, setWallThickness, thicknessFromTyped } from "./edges.ts";
 
 const room = (extra: Partial<Room> = {}): Room => ({ ...box("r", 0, 0, 6, 4), ...extra });
 
@@ -111,4 +111,28 @@ test("levelling a slope keeps its start height, and the full floor height when t
   setWallSlope(r, 2, 4.7, 2.5);
   clearWallSlope(r, 2, 2.5);
   assert.equal(r.wall_heights, undefined, "from the floor height up it is a full wall again");
+});
+
+test("a wall has a colour of its own per edge or per part, and null brings back the room's", () => {
+  const r = room();
+  setWallPaint(r, 1, "#aa0000");
+  assert.deepEqual(r.wall_paints, [null, "#aa0000", null, null]);
+  setWallPaint(r, 1, "#00aa00", 1, 2);
+  assert.deepEqual(r.wall_paints![1], ["#aa0000", "#00aa00"]);
+  setWallPaint(r, 1, null, 0, 2);
+  setWallPaint(r, 1, null, 1, 2);
+  assert.equal(r.wall_paints, undefined);
+});
+
+test("cutting a wall keeps its colour on both parts, joining keeps the first one's", () => {
+  const r = room({ wall_splits: [[3], null, null, null], wall_paints: [["#aa0000", "#00aa00"], null, null, null] });
+  cutEdge(r, 0, 1, [0, 3]);
+  assert.deepEqual(r.wall_paints![0], ["#aa0000", "#00aa00", "#00aa00"]);
+  joinAtCut(r, 0, 3, 1);
+  assert.deepEqual(r.wall_paints![0], ["#aa0000", "#00aa00"]);
+  joinAtCut(r, 0, 4.5, 1);
+  assert.deepEqual(r.wall_paints![0], "#aa0000");
+  const plain = room({ wall_splits: [[3], null, null, null], wall_paints: [[null, "#00aa00"], null, null, null] });
+  joinAtCut(plain, 0, 3, 1);
+  assert.equal(plain.wall_paints, undefined);
 });

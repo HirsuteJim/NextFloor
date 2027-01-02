@@ -468,3 +468,12 @@ def test_room_floor_direction_is_optional_and_bounded() -> None:
     for bad in (-1, 361, "east"):
         with pytest.raises(vol.Invalid):
             ROOM_SCHEMA({**ROOM, "floor_direction": bad})
+
+
+def test_single_walls_of_a_room_may_have_their_own_colour() -> None:
+    paints = [None, "#aa0000", ["#00aa00", None]]
+    assert ROOM_SCHEMA({**ROOM, "wall_paints": paints})["wall_paints"] == paints
+    assert "wall_paints" not in ROOM_SCHEMA(ROOM)
+    for wrong in (["red"], [["red"]], "#aa0000"):
+        with pytest.raises(vol.Invalid):
+            ROOM_SCHEMA({**ROOM, "wall_paints": wrong})

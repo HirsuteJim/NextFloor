@@ -38,6 +38,7 @@ export function removeCorner(floor: Floor, roomId: string, index: number): boole
   room.wall_heights?.splice(index, 1);
   room.wall_slopes?.splice(index, 1);
   room.wall_thickness?.splice(index, 1);
+  room.wall_paints?.splice(index, 1);
   const onRoom = (o: { room_id: string; wall?: string | null }) => o.room_id === roomId && !o.wall;
   floor.openings = floor.openings
     .filter((o) => !(onRoom(o) && (o.edge === index || o.edge === before)))
@@ -99,7 +100,7 @@ export function evenCeilingLights(room: Room, placements: readonly Placement[]):
 }
 
 /**
- * Puts a new corner on an edge. Both halves keep the edge's wall height and thickness, and openings on the edge stay where they were
+ * Puts a new corner on an edge. Both halves keep the edge's wall height, thickness and colour, and openings on the edge stay where they were
  * on the half that now holds them.
  */
 export function insertCorner(floor: Floor, roomId: string, edge: number, at: Vec2): void {
@@ -120,6 +121,7 @@ export function insertCorner(floor: Floor, roomId: string, edge: number, at: Vec
     room.wall_slopes?.splice(edge + 1, 0, null);
   }
   room.wall_thickness?.splice(edge + 1, 0, room.wall_thickness[edge] ?? null);
+  room.wall_paints?.splice(edge + 1, 0, structuredClone(room.wall_paints[edge] ?? null));
   const firstHalf = Math.hypot(at[0] - start[0], at[1] - start[1]);
   for (const o of floor.openings) {
     if (o.room_id !== roomId || o.wall) continue;

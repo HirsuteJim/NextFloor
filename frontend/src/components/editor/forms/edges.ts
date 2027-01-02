@@ -1,9 +1,9 @@
-// The wall list in the room form: one row per wall (or per part of a wall another room splits) with its height, thickness, and the
+// The wall list in the room form: one row per wall (or per part of a wall another room splits) with its height, thickness, colour, and the
 // buttons to remove, cut or join it. Hovering a row lights the wall up in the plan.
 
 import { html, nothing, type TemplateResult } from "lit";
-import type { Room } from "../../../model.ts";
-import { hint, numberField } from "../fields.ts";
+import { DEFAULT_PAINT_INSIDE, type Room } from "../../../model.ts";
+import { colorField, hint, numberField } from "../fields.ts";
 import type { EditorHost } from "../host.ts";
 import { edgeLength, thicknessFromTyped } from "../ops/edges.ts";
 import { formatLength } from "../../../units.ts";
@@ -22,6 +22,7 @@ export interface EdgeActions {
   /** Makes a sloping wall level again. */
   clearSlope(room: Room, edge: number): void;
   setThickness(room: Room, edge: number, thickness: number | null, part?: number, partCount?: number): void;
+  setPaint(room: Room, edge: number, color: string | null, part?: number, partCount?: number): void;
   /** Bending a wall into an arc (the key of a room wall is `room:<id>:<edge>`). */
   arc: ArcActions;
   cut(room: Room, edge: number, part: number | undefined): void;
@@ -51,6 +52,8 @@ export function renderEdgeHeights(host: EditorHost, room: Room, actions: EdgeAct
       const height = Array.isArray(entry) ? (entry[part ?? 0] ?? null) : entry;
       const thickEntry = room.wall_thickness?.[edge] ?? null;
       const thick = Array.isArray(thickEntry) ? (thickEntry[part ?? 0] ?? null) : thickEntry;
+      const paintEntry = room.wall_paints?.[edge] ?? null;
+      const paint = Array.isArray(paintEntry) ? (paintEntry[part ?? 0] ?? null) : paintEntry;
       const length = part === undefined ? edgeLength(room, edge) : (starts[part + 1] ?? edgeLength(room, edge)) - starts[part];
       const set = (v: number | null) => actions.setHeight(room, edge, part, v);
       const standard = actions.isOuter(room, edge) ? wall_exterior : wall_interior;
@@ -84,6 +87,19 @@ export function renderEdgeHeights(host: EditorHost, room: Room, actions: EdgeAct
           ? html`<span class="nf-wide nf-split-row" title=${t("wall_thickness_hint")}
               >${numberField(host, t("edge_thickness"), thick ?? standard, (v) => actions.setThickness(room, edge, thicknessFromTyped(v, standard), part, starts.length), 0.01, 0.02)}
               ${host.admin && thick != null ? html`<button class="nf-btn" title=${t("wall_thickness_reset")} @click=${() => actions.setThickness(room, edge, null, part, starts.length)}>↺</button>` : nothing}</span
+            >`
+          : nothing}
+        ${height !== 0
+          ? html`<span class="nf-wide nf-split-row"
+              >${colorField(
+                host,
+                t("wall_paint_edge"),
+                paint,
+                room.wall_paint ?? host.doc.settings.wall_paint_inside ?? DEFAULT_PAINT_INSIDE,
+                (v) => actions.setPaint(room, edge, v, part, starts.length),
+                { floor: host.floor?.id ?? "", room: room.id, edge: { from: room.points[edge], to: room.points[(edge + 1) % count], part, parts: starts.length } },
+                t("wall_paint_as_room"),
+              )}</span
             >`
           : nothing}
         ${part === undefined ? arcRow(host, arcKey(room, edge), actions.arc) : nothing}

@@ -8,6 +8,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 - **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
 - **Wall colour from a photo**: *From a photo* beside a wall colour opens a picture, and a tap on the wall in it takes exactly that colour. By keyboard, the arrow keys move the spot. The photo stays in the browser.
+- **A colour for a single wall**: every wall in a room's list of walls has its own colour field, also from a photo, and a wall cut in two can have two colours. Walls without one keep the room's colour.
 
 ### Changed
 

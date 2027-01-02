@@ -21,6 +21,8 @@ export interface RoomClimate {
 
 /** A wall height on a room edge, or one per part of a split edge. */
 export type WallHeight = number | null | (number | null)[];
+/** The colour of one wall ("#rrggbb"): null for the room's own, or one per part of a split edge. */
+export type WallColor = string | null | (string | null)[];
 
 export interface Room {
   /** Room temperature, humidity and CO2: chosen sensors instead of the automatic pick. */
@@ -42,6 +44,11 @@ export interface Room {
   floor_direction?: number | null;
   /** Paint of the room's walls on its inside in the solid wall view ("#rrggbb"; null = the building's inside colour). */
   wall_paint?: string | null;
+  /**
+   * Paint of single walls of the room on its inside, per edge (index = edge; null = the room's colour). A split edge may carry one
+   * colour per part instead, in order along the edge.
+   */
+  wall_paints?: WallColor[];
   /** Material of the room's inside walls (null = the building's inside material / plaster). */
   wall_material?: string | null;
   /** Entities shown in the room's panel although they are not in the plan. */
