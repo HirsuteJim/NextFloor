@@ -1,8 +1,8 @@
 // The wall solids: every wall cut into pieces at its openings, built as prisms that fold away above the cut height.
 
-import { isPaint } from "../../themes.ts";
+import { hasRoomPaint, isPaint } from "../../themes.ts";
 import type { Wall } from "../../geometry/walls.ts";
-import { DEFAULT_PAINT_INSIDE, DEFAULT_PAINT_OUTSIDE, pointInPolygon, roomOffset, type BuildingSettings, type Floor, type Vec2 } from "../../model.ts";
+import { DEFAULT_PAINT_INSIDE, DEFAULT_PAINT_OUTSIDE, pointInPolygon, roomOffset, type BuildingSettings, type Floor, type Vec2, type WallColor } from "../../model.ts";
 import { CAP_OFFSET, cutAbove, LOWER_OFFSET, PAINT_OFFSET, pushPrism, triangulate, type GeoBuffer } from "../geo.ts";
 import { NEON, SLAB, WALL_MATERIAL_INDEX, WALL_TOP_TILE } from "./look.ts";
 import { clipAlong, clipHalfPlane, unit } from "./outline.ts";
@@ -21,7 +21,52 @@ interface Piece {
 export interface WallPaint {
   outside: number;
   inside: number;
-  rooms: { points: Vec2[]; color: number }[];
+  rooms: PaintedRoom[];
+}
+
+interface PaintedRoom {
+  points: Vec2[];
+  color: number;
+  id?: string;
+  /** Colours of single walls, per edge and, for a split edge, per part; null where the wall has the room's colour. */
+  walls?: (number | null | (number | null)[])[];
+}
+
+type PaintSource = { id?: string; points: Vec2[]; wall_paint?: string | null; wall_paints?: WallColor[] };
+
+/** The rooms with a paint of their own, on all walls or on some; a wall without one has the room's colour, else `inside`. */
+function paintedRooms(rooms: readonly PaintSource[], own: (v: string | null | undefined) => number | null, inside: number): PaintedRoom[] {
+  return rooms.flatMap((r) => {
+    if (r.points.length < 3) return [];
+    const color = own(r.wall_paint);
+    const one = (v: string | null | undefined) => (isPaint(v) ? paintHex(v, DEFAULT_PAINT_INSIDE) : null);
+    const walls = r.wall_paints?.map((w) => (Array.isArray(w) ? w.map(one) : one(w)));
+    const some = walls?.some((w) => (Array.isArray(w) ? w.some((v) => v !== null) : w !== null));
+    if (color === null && !some) return [];
+    return [{ points: r.points, color: color ?? inside, ...(some ? { id: r.id, walls } : {}) }];
+  });
+}
+
+/**
+ * The paint as one wall shows it: a room with colours for single walls gives this wall its own. The wall's sources name the
+ * room's edge it stands on, and the starts of all walls on that edge tell which part of it this is.
+ */
+function paintOfWalls(walls: readonly Wall[]): (wall: Wall, paint: WallPaint) => WallPaint {
+  const starts = new Map<string, number[]>();
+  for (const { room_id, edge, t0 } of walls.flatMap((w) => w.sources)) {
+    const key = `${room_id}:${edge}`;
+    starts.set(key, [...new Set([...(starts.get(key) ?? []), t0])].sort((a, b) => a - b));
+  }
+  return (wall, paint) => {
+    if (!paint.rooms.some((r) => r.walls)) return paint;
+    const rooms = paint.rooms.map((room) => {
+      const source = room.walls && wall.sources.find((s) => s.room_id === room.id);
+      const entry = source && room.walls![source.edge];
+      const color = Array.isArray(entry) ? entry[starts.get(`${source!.room_id}:${source!.edge}`)!.indexOf(source!.t0)] : entry;
+      return color == null ? room : { ...room, color };
+    });
+    return { ...paint, rooms };
+  };
 }
 
 /** A "#rrggbb" paint as a number, or the fallback when it is missing or not a colour. */
@@ -31,11 +76,12 @@ const paintHex = (v: unknown, fallback: string): number => Number.parseInt((isPa
  * The paint of one floor's walls: the floor's own outside colour if it has one (a plinth, a garage, #110), else the
  * building's; and only this floor's rooms, so a room upstairs does not paint the wall below it in the same spot.
  */
-export function wallPaintOf(settings: Pick<BuildingSettings, "wall_paint_outside" | "wall_paint_inside">, floor: { rooms: readonly { points: Vec2[]; wall_paint?: string | null }[]; wall_paint_outside?: string | null }): WallPaint {
+export function wallPaintOf(settings: Pick<BuildingSettings, "wall_paint_outside" | "wall_paint_inside">, floor: { rooms: readonly PaintSource[]; wall_paint_outside?: string | null }): WallPaint {
+  const inside = paintHex(settings.wall_paint_inside, DEFAULT_PAINT_INSIDE);
   return {
     outside: paintHex(isPaint(floor.wall_paint_outside) ? floor.wall_paint_outside : settings.wall_paint_outside, DEFAULT_PAINT_OUTSIDE),
-    inside: paintHex(settings.wall_paint_inside, DEFAULT_PAINT_INSIDE),
-    rooms: floor.rooms.filter((r) => r.wall_paint && r.points.length >= 3).map((r) => ({ points: r.points, color: paintHex(r.wall_paint, DEFAULT_PAINT_INSIDE) })),
+    inside,
+    rooms: paintedRooms(floor.rooms, (v) => (v ? paintHex(v, DEFAULT_PAINT_INSIDE) : null), inside),
   };
 }
 
@@ -59,14 +105,14 @@ const matIndex = (name: string | null | undefined, fallback = 0): number => (nam
 
 export function wallMaterialOf(
   settings: Pick<BuildingSettings, "wall_material_outside" | "wall_material_inside" | "wall_paint_outside" | "wall_paint_inside" | "plain_walls" | "soft_wall_light">,
-  floor: { rooms: readonly { points: Vec2[]; wall_material?: string | null; wall_paint?: string | null }[]; wall_material_outside?: string | null; wall_paint_outside?: string | null },
+  floor: { rooms: readonly (PaintSource & { wall_material?: string | null })[]; wall_material_outside?: string | null; wall_paint_outside?: string | null },
 ): WallMaterial {
   // only paint somebody set counts (the defaults are not paint): a building nobody painted keeps the look's own plaster
   const set = (v: string | null | undefined) => (isPaint(v) ? paintHex(v, "#000000") : -1);
   const paint: WallPaint = {
     outside: set(isPaint(floor.wall_paint_outside) ? floor.wall_paint_outside : settings.wall_paint_outside),
     inside: set(settings.wall_paint_inside),
-    rooms: floor.rooms.filter((r) => isPaint(r.wall_paint) && r.points.length >= 3).map((r) => ({ points: r.points, color: set(r.wall_paint) })),
+    rooms: paintedRooms(floor.rooms, (v) => (isPaint(v) ? set(v) : null), set(settings.wall_paint_inside)),
   };
   return {
     outside: matIndex(floor.wall_material_outside ?? settings.wall_material_outside, 0),
@@ -127,9 +173,9 @@ export function paintOfSide(poly: Vec2[], a: Vec2, b: Vec2, paint: WallPaint, ro
 /** The rooms whose walls are painted plaster: the ones that `plain_walls` and `soft_wall_light` are about. */
 export function plainRooms(
   settings: Pick<BuildingSettings, "wall_material_inside" | "wall_paint_inside">,
-  rooms: readonly { id: string; wall_material?: string | null; wall_paint?: string | null }[],
+  rooms: readonly { id: string; wall_material?: string | null; wall_paint?: string | null; wall_paints?: WallColor[] }[],
 ): Set<string> {
-  return new Set(rooms.filter((r) => isPaint(isPaint(r.wall_paint) ? r.wall_paint : settings.wall_paint_inside) && matIndex(r.wall_material || settings.wall_material_inside) === 0).map((r) => r.id));
+  return new Set(rooms.filter((r) => (hasRoomPaint(r) || isPaint(settings.wall_paint_inside)) && matIndex(r.wall_material || settings.wall_material_inside) === 0).map((r) => r.id));
 }
 
 /**
@@ -221,14 +267,15 @@ export function buildWallSolids(
     }
     return out;
   };
+  const paintOn = paintOfWalls(walls);
   for (const wall of walls) {
     const bucket = wallBucket.get(wall)!;
     // a wall between two rooms has no outside: its ends stand against other walls and must not take the outside paint
     const inner = !!wall.roomLeft && !!wall.roomRight;
-    const paintHere = paint && inner ? { ...paint, outside: paint.inside } : paint;
+    const paintHere = paint && paintOn(wall, inner ? { ...paint, outside: paint.inside } : paint);
     // solid walls have a paint on every side (the defaults too): the realistic look tints the material with it
     const tint = paint ?? wallMat?.paint;
-    const matHere = wallMat && { ...wallMat, outside: inner ? wallMat.inside : wallMat.outside, paint: tint && { ...tint, outside: inner ? tint.inside : tint.outside } };
+    const matHere = wallMat && { ...wallMat, outside: inner ? wallMat.inside : wallMat.outside, paint: tint && paintOn(wall, { ...tint, outside: inner ? tint.inside : tint.outside }) };
     const sideColor = paintHere ? (poly: Vec2[]) => (a: Vec2, b: Vec2) => paintOfSide(poly, a, b, paintHere, floor.rooms) : null;
     const sideTile = matHere ? (poly: Vec2[]) => (a: Vec2, b: Vec2) => materialOfSide(poly, a, b, matHere, floor.rooms) : null;
     const axis = unit([wall.b[0] - wall.a[0], wall.b[1] - wall.a[1]]);

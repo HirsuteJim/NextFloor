@@ -114,6 +114,18 @@ ROOM_SCHEMA = vol.Schema(
             ],
             vol.Length(max=MAX_POINTS),
         ),
+        # paint of single walls inside the room (None = the room's colour), aligned with the points;
+        # a split edge may carry one colour per part instead
+        vol.Optional("wall_paints"): vol.All(
+            [
+                vol.Any(
+                    None,
+                    vol.Match(r"^#[0-9a-fA-F]{6}$"),
+                    vol.All([vol.Any(None, vol.Match(r"^#[0-9a-fA-F]{6}$"))], vol.Length(max=32)),
+                )
+            ],
+            vol.Length(max=MAX_POINTS),
+        ),
         # height of the wall on each edge (None = full floor height, 0 = no wall), aligned with the points;
         # a split edge may carry one height per part instead
         vol.Optional("wall_heights"): vol.All(

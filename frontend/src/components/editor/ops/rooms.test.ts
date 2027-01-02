@@ -148,10 +148,10 @@ test("a free wall bends into a chain of walls that keeps its openings", async ()
   assert.ok(ids.includes(floor.openings[0].wall!));
 });
 
-test("both rooms of a bent shared edge keep their openings whole on a piece of the arc, and its wall height and thickness", async () => {
+test("both rooms of a bent shared edge keep their openings whole on a piece of the arc, and its wall height, thickness and colour", async () => {
   const { arcRoomEdge } = await import("./rooms.ts");
   const { box, floorWith, opening } = await import("../../../entities/fixtures.ts");
-  const left = { ...box("a", 0, 0, 4, 5), wall_heights: [null, 2.2, null, null], wall_thickness: [null, 0.3, null, null] };
+  const left = { ...box("a", 0, 0, 4, 5), wall_heights: [null, 2.2, null, null], wall_thickness: [null, 0.3, null, null], wall_paints: [null, "#aa0000", "#00aa00", null] };
   const right = box("b", 4, 0, 8, 5);
   // edge 1 of a runs (4,0)→(4,5); b has the same edge the other way round as its edge 3
   const floor = floorWith([left, right], {
@@ -176,7 +176,14 @@ test("both rooms of a bent shared edge keep their openings whole on a piece of t
   for (let e = 1; e < 1 + pieces(left); e++) {
     assert.equal(left.wall_heights![e], 2.2);
     assert.equal(left.wall_thickness![e], 0.3);
+    assert.equal(left.wall_paints![e], "#aa0000");
   }
+  assert.equal(left.wall_paints![1 + pieces(left)], "#00aa00", "the next wall keeps its own colour");
+  // taking a corner out takes its wall's colour along
+  const { removeCorner } = await import("./rooms.ts");
+  removeCorner(floor, "a", 1);
+  assert.equal(left.wall_paints!.length, left.points.length);
+  assert.equal(left.wall_paints![pieces(left) + 1], "#00aa00");
 });
 
 test("an arc too sharp for a wide opening on it leaves the wall straight", async () => {

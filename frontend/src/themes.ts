@@ -1,6 +1,6 @@
 // Looks of the 3D view, shared by the main bundle (settings, stage background) and the 3D bundle.
 
-import type { Building } from "./model.ts";
+import type { Building, WallColor } from "./model.ts";
 
 export type Theme = "neon" | "blueprint" | "day" | "own" | "real" | "nordic" | "warm_evening" | "minimal";
 
@@ -150,9 +150,12 @@ export const STAGE: Record<Exclude<Theme, "own">, { night: [number[], number[]];
 /** Whether a wall paint is a colour ("#rrggbb"); anything else leaves the wall unpainted. */
 export const isPaint = (v: unknown): v is string => typeof v === "string" && /^#?[0-9a-f]{6}$/i.test(v.trim());
 
+/** Whether all walls of a room, or single ones, have a paint of their own. */
+export const hasRoomPaint = (r: { wall_paint?: string | null; wall_paints?: WallColor[] }): boolean => isPaint(r.wall_paint) || !!r.wall_paints?.some((w) => (Array.isArray(w) ? w.some(isPaint) : isPaint(w)));
+
 /** Whether a wall in view shows a paint somebody set: of the whole building, or of a floor or a room there (`floorId` null: every floor is in view). */
 const hasPaint = (b: Pick<Building, "settings" | "floors">, floorId: string | null): boolean =>
-  isPaint(b.settings.wall_paint_outside) || isPaint(b.settings.wall_paint_inside) || b.floors.some((f) => (floorId === null || f.id === floorId) && (isPaint(f.wall_paint_outside) || f.rooms.some((r) => isPaint(r.wall_paint) && r.points.length >= 3)));
+  isPaint(b.settings.wall_paint_outside) || isPaint(b.settings.wall_paint_inside) || b.floors.some((f) => (floorId === null || f.id === floorId) && (isPaint(f.wall_paint_outside) || f.rooms.some((r) => hasRoomPaint(r) && r.points.length >= 3)));
 
 /** Whether the house shows its painted walls plain, or in little lamp light. */
 export const evenWalls = (s: { plain_walls?: boolean; soft_wall_light?: boolean } | null | undefined): boolean => !!(s?.plain_walls || s?.soft_wall_light);

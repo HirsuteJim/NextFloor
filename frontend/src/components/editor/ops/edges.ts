@@ -1,7 +1,7 @@
 // Per-wall settings of a room: the height of each wall (or of each part of a wall that another room splits), the points where a wall
 // is cut by hand, and the thickness of one wall. All functions change the room they are given, which is a copy made by the editor.
 
-import type { Room } from "../../../model.ts";
+import type { Room, WallColor } from "../../../model.ts";
 
 type Height = number | null | (number | null)[];
 
@@ -72,7 +72,7 @@ export function setPartHeight(room: Room, edge: number, part: number, height: nu
 }
 
 /**
- * Cuts an edge (or one part of it) in the middle. The new part keeps the height of the one it was cut from. Nothing happens when the
+ * Cuts an edge (or one part of it) in the middle. The new part keeps the height and colour of the one it was cut from. Nothing happens when the
  * piece is shorter than 40 cm. Returns whether it was cut.
  */
 export function cutEdge(room: Room, edge: number, part: number | undefined, starts: readonly number[]): boolean {
@@ -86,6 +86,8 @@ export function cutEdge(room: Room, edge: number, part: number | undefined, star
   room.wall_splits = splits as Room["wall_splits"];
   const heights = room.wall_heights?.[edge];
   if (Array.isArray(heights)) heights.splice((part ?? 0) + 1, 0, heights[part ?? 0] ?? null);
+  const paints = room.wall_paints?.[edge];
+  if (Array.isArray(paints)) paints.splice((part ?? 0) + 1, 0, paints[part ?? 0] ?? null);
   return true;
 }
 
@@ -102,7 +104,7 @@ export function moveCut(room: Room, edge: number, from: number, to: number, othe
   list.sort((a, b) => a - b);
 }
 
-/** Takes a cut away: the part behind it joins the one before, whose height stays. */
+/** Takes a cut away: the part behind it joins the one before, whose height and colour stay. */
 export function joinAtCut(room: Room, edge: number, at: number, part: number): void {
   const splits = room.wall_splits;
   if (!splits?.[edge]) return;
@@ -114,20 +116,35 @@ export function joinAtCut(room: Room, edge: number, at: number, part: number): v
     heights.splice(part, 1);
     if (heights.every((h) => h === heights[0])) room.wall_heights![edge] = heights[0] ?? null;
   }
+  const paints = room.wall_paints?.[edge];
+  if (Array.isArray(paints)) {
+    paints.splice(part, 1);
+    if (paints.every((p) => p === paints[0])) room.wall_paints![edge] = paints[0] ?? null;
+    if (allNull(room.wall_paints!)) room.wall_paints = undefined;
+  }
+}
+
+/** One entry of a per-edge list, for the whole edge or one part of it; parts that all end up the same collapse to one value. */
+function withPart<T>(current: T | null | (T | null)[], value: T | null, part: number | undefined, partCount: number): T | null | (T | null)[] {
+  if (part === undefined || partCount < 2) return value;
+  const parts = Array.isArray(current) ? current.slice(0, partCount) : new Array<T | null>(partCount).fill(current);
+  while (parts.length < partCount) parts.push(null);
+  parts[part] = value;
+  return parts.every((v) => v === parts[0]) ? parts[0] : parts;
+}
+
+/** The colour of one wall inside the room, or of one part of it; null brings back the room's colour. */
+export function setWallPaint(room: Room, edge: number, color: string | null, part?: number, partCount = 1): void {
+  const list = perEdge<WallColor>(room.wall_paints, room.points.length);
+  list[edge] = withPart<string>(list[edge], color, part, partCount);
+  room.wall_paints = allNull(list) ? undefined : list;
 }
 
 /** The thickness of one wall; null brings back the thickness of the house for walls of that kind. */
 export function setWallThickness(room: Room, edge: number, thickness: number | null, part?: number, partCount = 1): void {
   const list = perEdge<number | (number | null)[]>(room.wall_thickness, room.points.length);
-  if (part === undefined || partCount < 2) list[edge] = thickness;
-  else {
-    // one part of a split edge: the others keep what the edge had
-    const current = list[edge];
-    const parts: (number | null)[] = Array.isArray(current) ? [...current] : new Array<number | null>(partCount).fill(typeof current === "number" ? current : null);
-    while (parts.length < partCount) parts.push(null);
-    parts[part] = thickness;
-    list[edge] = parts.every((v) => v === parts[0]) ? parts[0] : parts;
-  }
+  // one part of a split edge: the others keep what the edge had
+  list[edge] = withPart<number>(list[edge], thickness, part, partCount);
   room.wall_thickness = allNull(list) ? undefined : (list as Room["wall_thickness"]);
 }
 

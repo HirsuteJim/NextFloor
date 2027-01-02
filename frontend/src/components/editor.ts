@@ -91,7 +91,7 @@ import { renderRulerForm } from "./editor/forms/ruler.ts";
 import { openingsLayer } from "./editor/canvas/openings.ts";
 import { cutMarksLayer, floorBelowLayer, freeWallsLayer, gridLayer, meterLayer, outdoorHandlesLayer, outdoorLayer, roomHandlesLayer, roomsLayer, wallsLayer } from "./editor/canvas/plan.ts";
 import { renderEdgeHeights, type EdgeActions } from "./editor/forms/edges.ts";
-import { clearWallSlope, cutEdge, joinAtCut, moveCut, setPartHeight, setWallHeight, setWallSlope, setWallThickness } from "./editor/ops/edges.ts";
+import { clearWallSlope, cutEdge, joinAtCut, moveCut, setPartHeight, setWallHeight, setWallPaint, setWallSlope, setWallThickness } from "./editor/ops/edges.ts";
 import { renderDeviceForm, type DeviceActions } from "./editor/forms/device.ts";
 import { renderFurnitureForm, type FurnitureActions } from "./editor/forms/furniture.ts";
 import { renderOpeningForm, type OpeningActions } from "./editor/forms/opening.ts";
@@ -2626,6 +2626,7 @@ export class NfEditor extends LitElement {
       setSlope: (room, edge, start, end) => this.changeRoom(room, (r) => setWallSlope(r, edge, start, end)),
       clearSlope: (room, edge) => this.changeRoom(room, (r) => clearWallSlope(r, edge, this.floor?.height ?? 2.5)),
       setThickness: (room, edge, thickness, part, count) => this.changeRoom(room, (r) => setWallThickness(r, edge, thickness, part, count)),
+      setPaint: (room, edge, color, part, count) => this.changeRoom(room, (r) => setWallPaint(r, edge, color, part, count)),
       arc: this.arcActions(),
       cut: (room, edge, part) => {
         const starts = this.edgeParts(room, edge);

@@ -28,3 +28,16 @@ test("a wall that is gone by the time the colour is chosen changes nothing", () 
   assert.equal(paintWall(plan, { floor: "u", room: "c" }, "#7c0016"), null);
   assert.equal(paintWall(plan, { floor: "u" }, "#7c0016"), null);
 });
+
+test("a colour goes to one wall of a room, found by its corners", () => {
+  const plan = house();
+  const edge = { from: [4, 0] as [number, number], to: [4, 3] as [number, number], parts: 1 };
+  const paints = (b: Building | null) => b?.floors[1].rooms[0].wall_paints;
+  assert.deepEqual(paints(paintWall(plan, { floor: "u", room: "c", edge }, "#7c0016")), [null, "#7c0016", null]);
+  assert.deepEqual(paints(paintWall(plan, { floor: "u", room: "c", edge: { ...edge, part: 1, parts: 2 } }, "#7c0016")), [null, [null, "#7c0016"], null]);
+  // a corner added before the wall while the photo was open
+  plan.floors[1].rooms[0].points.splice(1, 0, [2, 0]);
+  assert.deepEqual(paints(paintWall(plan, { floor: "u", room: "c", edge }, "#7c0016")), [null, null, "#7c0016", null]);
+  plan.floors[1].rooms[0].points[2] = [5, 0];
+  assert.equal(paintWall(plan, { floor: "u", room: "c", edge }, "#7c0016"), null, "the wall was moved away");
+});

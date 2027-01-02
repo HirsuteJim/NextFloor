@@ -1,6 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { newFloor, type Room, type Vec2 } from "../../model.ts";
+import { buildFloorGeometry } from "./build.ts";
 import { buildFloors } from "./floors.ts";
 import { FLOOR_DIRECTION_FLAG, FLOOR_LOOK } from "./look.ts";
 import { materialOfSide, paintOfSide, paintTile, plainRooms, wallMaterialOf, wallPaintOf, type WallPaint } from "./solids.ts";
@@ -148,4 +149,68 @@ test("plain rooms: painted plaster only, by the room's own paint and material or
   assert.deepEqual([...plainRooms({}, rooms)], ["own"]);
   assert.deepEqual([...plainRooms({ wall_paint_inside: "#ffffff" }, rooms)], ["own", "none", "plaster"]);
   assert.deepEqual([...plainRooms({ wall_paint_inside: "#ffffff", wall_material_inside: "brick" }, rooms)], ["plaster"]);
+});
+
+/** The pure colours ("r", "g", "b", else "-") on the faces of the walls that stand in a line: x or z at `at`, seen from `side`. */
+function colorsAlong(rooms: Room[], axis: "x" | "z", at: number, free: object = {}): Map<string, string> {
+  const floor = { ...newFloor("f", "F", 0), height: 2.5, rooms, ...free };
+  const geo = buildFloorGeometry(floor, 0.3, 0.2, [], undefined, undefined, wallPaintOf({}, floor), false);
+  const [p, c] = [geo.walls.getAttribute("position"), geo.walls.getAttribute("color")];
+  const out = new Map<string, string>();
+  for (let i = 0; i < p.count; i += 3) {
+    const [x, z] = [[0, 1, 2].map((k) => p.getX(i + k)), [0, 1, 2].map((k) => p.getZ(i + k))];
+    const [across, along] = axis === "z" ? [z, x] : [x, z];
+    if (across.some((v) => Math.abs(v - at) > 1e-3) || Math.max(...along) - Math.min(...along) < 0.5) continue;
+    const [r, g, b] = [c.getX(i), c.getY(i), c.getZ(i)];
+    const name = r > 3 * (g + b) ? "r" : g > 3 * (r + b) ? "g" : b > 3 * (r + g) ? "b" : "-";
+    out.set(`${Math.min(...along).toFixed(1)}-${Math.max(...along).toFixed(1)}`, name);
+  }
+  return out;
+}
+const [RED, GREEN, BLUE] = ["#ff0000", "#00ff00", "#0000ff"];
+const painted = (extra: Partial<Room>): Room => ({ id: "r", name: "r", area_id: null, points: [[0, 0], [6, 0], [6, 4], [0, 4]], floor_material: "oak", ...extra });
+const seen = (m: Map<string, string>) => [...new Set(m.values())].sort().join("");
+
+test("one wall has its own colour, the others keep the room's or the building's", () => {
+  const room = painted({ wall_paint: RED, wall_paints: [GREEN, null, null, null] });
+  assert.equal(seen(colorsAlong([room], "z", 0)), "g");
+  assert.equal(seen(colorsAlong([room], "x", 6)), "r");
+  const only = painted({ wall_paints: [null, BLUE, null, null] });
+  assert.equal(seen(colorsAlong([only], "x", 6)), "b");
+  assert.equal(seen(colorsAlong([only], "z", 0)), "-", "no colour for the room: the inside default");
+  assert.equal(seen(colorsAlong([only], "z", -0.3)), "-", "the outside is not touched");
+  assert.equal(seen(colorsAlong([painted({ wall_paint: RED, wall_paints: ["nonsense", null, null, null] })], "z", 0)), "r");
+});
+
+test("a wall between two rooms has a colour on each side", () => {
+  const left = painted({ id: "a", points: [[0, 0], [3, 0], [3, 4], [0, 4]], wall_paints: [null, GREEN, null, null] });
+  const right = painted({ id: "b", points: [[3, 0], [6, 0], [6, 4], [3, 4]], wall_paint: RED });
+  assert.equal(seen(colorsAlong([left, right], "x", 2.9)), "g");
+  assert.equal(seen(colorsAlong([left, right], "x", 3.1)), "r");
+});
+
+test("a wall cut in two, and a straight wall with a corner in it, show both colours", () => {
+  const cut = colorsAlong([painted({ wall_splits: [[2], null, null, null], wall_paints: [[GREEN, BLUE], null, null, null] })], "z", 0);
+  assert.deepEqual([cut.get("0.0-2.0"), cut.get("2.0-6.0")], ["g", "b"]);
+  const points: Vec2[] = [[0, 0], [2, 0], [6, 0], [6, 4], [0, 4]];
+  const corner = colorsAlong([painted({ points, wall_paints: [GREEN, BLUE, null, null, null] })], "z", 0);
+  assert.deepEqual([corner.get("0.0-2.0"), corner.get("2.0-6.0")], ["g", "b"]);
+  assert.deepEqual([...colorsAlong([painted({ points, wall_paints: [GREEN, GREEN, null, null, null] })], "z", 0).keys()], ["0.0-6.0"], "one colour stays one wall");
+});
+
+test("a free wall in the room keeps the room's colour, also close to a wall with its own", () => {
+  const walls = [{ id: "w", a: [1, 0.4], b: [5, 0.4] }];
+  const room = painted({ wall_paint: RED, wall_paints: [GREEN, null, null, null] });
+  assert.equal(seen(colorsAlong([room], "z", 0.3, { walls })), "r");
+});
+
+test("the realistic look gets a single wall's colour too, and a plan without any paint stays without", () => {
+  const mat = wallMaterialOf({}, { rooms: [painted({ wall_paints: [null, null, GREEN, null] })] });
+  assert.equal(mat.paint?.rooms[0].color, -1, "the other walls stay unpainted");
+  assert.deepEqual(mat.paint?.rooms[0].walls, [null, null, 0x00ff00, null]);
+  assert.equal(wallMaterialOf({}, { rooms: [painted({ wall_paints: [null, null, null, null] })] }).paint, undefined);
+});
+
+test("a room with only one painted wall counts as painted for plain walls", () => {
+  assert.deepEqual([...plainRooms({}, [painted({ wall_paints: [GREEN, null, null, null] }), painted({ id: "none", wall_paints: [null, [null, null]] })])], ["r"]);
 });

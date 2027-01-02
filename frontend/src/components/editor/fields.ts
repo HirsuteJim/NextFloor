@@ -74,8 +74,8 @@ export function checkField(host: EditorHost, label: string, checked: boolean, on
   >`;
 }
 
-/** A colour ("#rrggbb"), or null for the default `fallback`; a button goes back to the default. With `photo`, another one takes it from a photo, for that wall whatever is selected by then. */
-export function colorField(host: EditorHost, label: string, value: string | null | undefined, fallback: string, onChange: (v: string | null) => void, photo?: PaintTarget): TemplateResult {
+/** A colour ("#rrggbb"), or null for the default `fallback`; a button (`reset`) goes back to the default. With `photo`, another one takes it from a photo, for that wall whatever is selected by then. */
+export function colorField(host: EditorHost, label: string, value: string | null | undefined, fallback: string, onChange: (v: string | null) => void, photo?: PaintTarget, reset = host.t("wall_paint_default")): TemplateResult {
   const fromPhoto = async () => {
     const color = await pickPhotoColor({ title: label, hint: host.t("photo_color_hint"), use: host.t("photo_color_use"), cancel: host.t("cancel"), failed: host.t("photo_color_failed") });
     const painted = color && photo && host.admin ? paintWall(host.doc, photo, color) : null;
@@ -86,7 +86,7 @@ export function colorField(host: EditorHost, label: string, value: string | null
     <span class="nf-color-row"
       ><input type="color" .value=${value ?? fallback} ?disabled=${!host.admin} @change=${(e: Event) => onChange((e.target as HTMLInputElement).value)} />
       ${photo ? html`<button type="button" class="nf-link" ?disabled=${!host.admin} @click=${fromPhoto}>${host.t("photo_color")}</button>` : nothing}
-      ${value ? html`<button type="button" class="nf-link" ?disabled=${!host.admin} @click=${() => onChange(null)}>${host.t("wall_paint_default")}</button>` : nothing}</span
+      ${value ? html`<button type="button" class="nf-link" ?disabled=${!host.admin} @click=${() => onChange(null)}>${reset}</button>` : nothing}</span
     ></label
   >`;
 }

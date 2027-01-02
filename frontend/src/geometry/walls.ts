@@ -422,6 +422,16 @@ export function generateWalls(rooms: readonly Room[], options: WallOptions, free
       const length = norm(d);
       for (const t of offsets) if (t > eps && t < length - eps) handSplits.add(vertices.idOf(add(start, scale(d, t / length))));
     });
+    // where two walls of the room have different colours, a wall running straight on through that corner stays two walls
+    const paints = room.wall_paints;
+    if (paints?.some((p) => p)) {
+      pts.forEach((p, i) => {
+        const [before, after] = [paints[(i - 1 + pts.length) % pts.length] ?? null, paints[i] ?? null];
+        const end = Array.isArray(before) ? before[before.length - 1] ?? null : before;
+        const begin = Array.isArray(after) ? after[0] ?? null : after;
+        if (end !== begin) handSplits.add(vertices.idOf(p));
+      });
+    }
   }
 
   const gaps = options.asDrawn ? facingGaps(rooms) : [];
