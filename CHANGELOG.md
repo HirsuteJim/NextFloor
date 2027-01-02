@@ -6,6 +6,7 @@ All notable changes to NextFloor, newest first. Every release lists what is **Ad
 
 ### Added
 
+- **Pictures on the preset buttons for effects**: a preset that plays a fire, ocean or snow effect shows a flame, waves or a snowflake in the effect's colour instead of its name. Screen readers and the tooltip still give the name. An effect whose name says nothing that can be drawn keeps its name on the button.
 - **Basque in Home Assistant** (#489): translated NextFloor setup, service descriptions and sensor names.
 - **Your own light presets**: choose the buttons below a light in the room panel yourself (Settings, *Favourites*, *Light presets*): colours, colour temperatures in kelvin and effects. A light only shows the ones it can do, and a tone just outside its range becomes the limit itself. Rows of an imported or hand-written plan that are not valid are left out. Effects are picked from a menu grouped by the lights that have them. Without a list of your own, the six built-in colours stay. The preset the light shines in, or the effect it plays, is marked.
 

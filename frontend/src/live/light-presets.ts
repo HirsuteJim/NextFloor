@@ -1,6 +1,7 @@
 // The preset buttons of a light in the room panel: the house's own list, or the built-in colours.
 
 import { kelvinToRgb } from "../devices.ts";
+import { effectColor, effectIcon } from "../entities/effect-looks.ts";
 import type { LightPreset } from "../model.ts";
 import type { HassEntity } from "../types.ts";
 
@@ -21,12 +22,14 @@ export const presetKind = (p: LightPreset): "color" | "kelvin" | "effect" => (p.
 export const presetReady = (p: LightPreset): boolean => !!(p.kelvin || p.color || p.effect?.trim());
 
 export interface LightPresetButton {
-  /** What the button says; empty for a colour, which shows itself. */
+  /** What the button says; empty for a colour, which shows itself, and for an effect with an icon. */
   text: string;
   /** Its name for screen readers and as a tooltip. */
   label: string;
-  /** The CSS colour it shows; null for an effect. */
+  /** The CSS colour it shows; null for an effect whose name gives no picture. */
   swatch: string | null;
+  /** The picture of an effect, drawn in `swatch`. */
+  icon?: string;
   /** The light shines like this now. */
   active: boolean;
   /** The data for `light.turn_on`. */
@@ -55,7 +58,7 @@ export function lightPresetButtons(st: HassEntity, own: readonly LightPreset[] |
   const still = on && (typeof a.effect !== "string" || /^(off|none|)$/i.test(a.effect));
   const white = a.color_mode === "color_temp";
   const shines = (rgb: number[]) => still && !white && Array.isArray(a.rgb_color) && rgb.reduce((sum, v, i) => sum + Math.abs(v - (a.rgb_color as number[])[i]), 0) < SAME_COLOR;
-  return (ready?.length ? ready : BUILT_IN).flatMap((p): LightPresetButton[] => {
+  const buttons = (ready?.length ? ready : BUILT_IN).flatMap((p): LightPresetButton[] => {
     const kind = presetKind(p);
     if (kind === "color") {
       const rgb = [1, 3, 5].map((i) => parseInt(p.color!.slice(i, i + 2), 16));
@@ -70,5 +73,13 @@ export function lightPresetButtons(st: HassEntity, own: readonly LightPreset[] |
       return fits ? [{ text: `${k} K`, label: `${k} K`, swatch: `rgb(${rgb.join(", ")})`, active, data: hidden ? { rgb_color: rgb } : { color_temp_kelvin: k } }] : [];
     }
     return p.effect && effects.includes(p.effect) ? [{ text: p.effect, label: p.effect, swatch: null, active: on && a.effect === p.effect, data: { effect: p.effect } }] : [];
+  });
+  // an effect shows its picture, unless another button of this light would look the same: then the names stay
+  const pictures = buttons.map((b) => effectIcon(b.data.effect));
+  return buttons.map((b, i) => {
+    const icon = pictures[i];
+    if (!icon || pictures.filter((x) => x === icon).length > 1) return b;
+    const rgb = effectColor(b.data.effect)?.map((v) => Math.round(v * 255));
+    return { ...b, text: "", icon, swatch: rgb ? `rgb(${rgb.join(", ")})` : null };
   });
 }

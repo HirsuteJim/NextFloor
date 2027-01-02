@@ -25,8 +25,8 @@ test("an own list replaces them, and a light only gets what it can do", () => {
   assert.deepEqual(data(light({ supported_color_modes: ["brightness"] }), own), []);
 });
 
-test("white tones and effects are named on their button, a colour shows itself", () => {
-  assert.deepEqual(lightPresetButtons(both, own).map((b) => b.text), ["3000 K", "", "Fire"]);
+test("a white tone is named on its button, a colour and an effect with a picture show themselves", () => {
+  assert.deepEqual(lightPresetButtons(both, own).map((b) => b.text), ["3000 K", "", ""]);
 });
 
 test("a tone just outside the range of a light is offered as the limit itself, one further out is not", () => {
@@ -109,4 +109,19 @@ test("the preset the light shines in is marked, and while an effect plays only t
   assert.deepEqual(marked({ color_mode: "color_temp", color_temp_kelvin: 3003, effect: "Fire" }), ["Fire"]);
   assert.deepEqual(marked(orange, "off"), []);
   assert.deepEqual(marked({}), []);
+});
+
+test("an effect preset shows a picture in the effect's colour and keeps its name as the label", () => {
+  const st = light({ effect_list: ["MyFire", "Ocean", "Glimmer"] });
+  const list: LightPreset[] = ["MyFire", "Ocean", "Glimmer"].map((effect) => ({ id: effect, effect }));
+  const [fire, ocean, other] = lightPresetButtons(st, list);
+  assert.deepEqual([fire.icon, fire.text, fire.label, fire.swatch], ["mdi:fire", "", "MyFire", "rgb(255, 112, 26)"]);
+  assert.equal(ocean.icon, "mdi:waves");
+  assert.deepEqual([other.icon, other.text, other.swatch], [undefined, "Glimmer", null]);
+});
+
+test("two effects that would get the same picture keep their names", () => {
+  const names = ["Fireplace", "Campfire", "Snow"];
+  const buttons = lightPresetButtons(light({ effect_list: names }), names.map((effect) => ({ id: effect, effect })));
+  assert.deepEqual(buttons.map((b) => b.text), ["Fireplace", "Campfire", ""]);
 });
